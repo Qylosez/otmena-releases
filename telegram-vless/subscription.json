@@ -7,5 +7,5 @@
     "grpc"
   ],
   "probeUrl": "https://api2.cursor.sh",
-  "notes": "vpn.dance VLESS USA 45.76.0.233 (Reality SNI yahoo.com, until 23.11.2026). Cursor reaches TCP 8444 sid d7e1abac through YouTube 194.55.244.117 because the direct USA address is blackholed. The ClientHello is split so that exit keeps the dialed IP. TCP 443, WS 8447 and gRPC 8443 use the same chain. Telegram SOCKS 10808 stays on YouTube WS 8447 w14f2e574.devs.dance directly. That exit returns 403 for Cursor and is not the Cursor exit. HTTP 10809, SOCKS 10810. RU sites go direct."
+  "notes": "vpn.dance VLESS USA 45.77.122.255 (Reality SNI video.yahoo.com, until 23.12.2026). Cursor reaches TCP 8444 sid d7e1a2bb through YouTube 194.55.244.117 because the direct USA address is blackholed. The ClientHello is split so that exit keeps the dialed IP. TCP 443 sid 6ba85179e30d4fc2, WS 8447 w15fed9d7.devs.dance and gRPC 8443 sid d7e1a2bb use the same chain. Auto 216.195.211.46 WS w37d688c9.devs.dance also opens api2 and is not the route. Telegram SOCKS 10808 stays on YouTube WS 8447 w14f2e574.devs.dance directly. That exit returns 403 for Cursor and is not the Cursor exit. HTTP 10809, SOCKS 10810. RU sites go direct."
 }

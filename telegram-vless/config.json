@@ -70,11 +70,11 @@
       "settings": {
         "vnext": [
           {
-            "address": "45.76.0.233",
+            "address": "45.77.122.255",
             "port": 8444,
             "users": [
               {
-                "id": "211bd1fc-7309-4cf3-aa68-0a17489d6567",
+                "id": "191258d9-43a5-41db-993b-2e0226e5bf99",
                 "encryption": "none"
               }
             ]
@@ -85,10 +85,10 @@
         "network": "tcp",
         "security": "reality",
         "realitySettings": {
-          "serverName": "yahoo.com",
+          "serverName": "video.yahoo.com",
           "fingerprint": "qq",
           "publicKey": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
-          "shortId": "d7e1abac"
+          "shortId": "d7e1a2bb"
         },
         "sockopt": {
           "dialerProxy": "fragment"
@@ -101,11 +101,11 @@
       "settings": {
         "vnext": [
           {
-            "address": "45.76.0.233",
+            "address": "45.77.122.255",
             "port": 443,
             "users": [
               {
-                "id": "211bd1fc-7309-4cf3-aa68-0a17489d6567",
+                "id": "191258d9-43a5-41db-993b-2e0226e5bf99",
                 "encryption": "none"
               }
             ]
@@ -116,10 +116,10 @@
         "network": "tcp",
         "security": "reality",
         "realitySettings": {
-          "serverName": "yahoo.com",
+          "serverName": "video.yahoo.com",
           "fingerprint": "qq",
           "publicKey": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
-          "shortId": "189cfa69"
+          "shortId": "6ba85179e30d4fc2"
         },
         "sockopt": {
           "dialerProxy": "fragment"
@@ -132,11 +132,11 @@
       "settings": {
         "vnext": [
           {
-            "address": "45.76.0.233",
+            "address": "45.77.122.255",
             "port": 8447,
             "users": [
               {
-                "id": "211bd1fc-7309-4cf3-aa68-0a17489d6567",
+                "id": "191258d9-43a5-41db-993b-2e0226e5bf99",
                 "encryption": "none"
               }
             ]
@@ -147,13 +147,13 @@
         "network": "ws",
         "security": "tls",
         "tlsSettings": {
-          "serverName": "wa9648874.devs.dance",
+          "serverName": "w15fed9d7.devs.dance",
           "allowInsecure": false,
           "fingerprint": "qq"
         },
         "wsSettings": {
           "path": "/ws",
-          "host": "wa9648874.devs.dance"
+          "host": "w15fed9d7.devs.dance"
         },
         "sockopt": {
           "dialerProxy": "fragment"
@@ -166,11 +166,11 @@
       "settings": {
         "vnext": [
           {
-            "address": "45.76.0.233",
+            "address": "45.77.122.255",
             "port": 8443,
             "users": [
               {
-                "id": "211bd1fc-7309-4cf3-aa68-0a17489d6567",
+                "id": "191258d9-43a5-41db-993b-2e0226e5bf99",
                 "encryption": "none"
               }
             ]
@@ -181,17 +181,17 @@
         "network": "grpc",
         "security": "reality",
         "realitySettings": {
-          "serverName": "yahoo.com",
+          "serverName": "video.yahoo.com",
           "fingerprint": "qq",
           "publicKey": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
           "shortId": "d7e1a2bb"
         },
+        "sockopt": {
+          "dialerProxy": "fragment"
+        },
         "grpcSettings": {
           "serviceName": "grpcservice",
           "multiMode": false
-        },
-        "sockopt": {
-          "dialerProxy": "fragment"
         }
       }
     },
@@ -223,6 +223,40 @@
         "wsSettings": {
           "path": "/ws",
           "host": "w14f2e574.devs.dance"
+        }
+      }
+    },
+    {
+      "tag": "proxy-ws-3",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "216.195.211.46",
+            "port": 8447,
+            "users": [
+              {
+                "id": "cbdfbee1-82e3-42d6-aff5-5c7451fe78ac",
+                "encryption": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "w37d688c9.devs.dance",
+          "allowInsecure": false,
+          "fingerprint": "qq"
+        },
+        "wsSettings": {
+          "path": "/ws",
+          "host": "w37d688c9.devs.dance"
+        },
+        "sockopt": {
+          "dialerProxy": "fragment"
         }
       }
     },
@@ -341,5 +375,5 @@
       }
     ]
   },
-  "remarks": "Otmena | vpn.dance | USA 45.76.0.233:8444 | TG SOCKS 10808 + Cursor HTTP 10809 / SOCKS 10810"
+  "remarks": "Otmena | vpn.dance | USA 45.77.122.255:8444 via 194.55.244.117 | TG SOCKS 10808 + Cursor HTTP 10809 / SOCKS 10810"
 }
