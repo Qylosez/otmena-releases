@@ -264,11 +264,17 @@ try {
         if ($script:LastCurlCode -eq '403') { $why = ' region-block' }
         $TimeoutSec = $savedTimeout
         Write-ProbeLog ("  fail http={0} tcp={1}{2}" -f $script:LastCurlCode, $tcp, $why)
-        if ($tcp -eq 1 -and $script:LastCurlCode -eq '000' -and -not $udpProfile -and (Invoke-SameRetry)) {
+        $labelAddr = ''
+        if ($label -match '^([^:]+):') { $labelAddr = $Matches[1] }
+        $retryThis = ($primaryAddr -and $labelAddr -eq $primaryAddr)
+        if (-not $retryThis -and $script:LastCurlCode -eq '000') {
+            Write-ProbeLog '  other address, no fragment retry'
+        }
+        if ($retryThis -and $tcp -eq 1 -and $script:LastCurlCode -eq '000' -and -not $udpProfile -and (Invoke-SameRetry)) {
             $winnerIdx = $i; $winnerMode = 'http'; $winnerLabel = $label
             break
         }
-        if ($tcp -eq 1 -and $script:LastCurlCode -eq '000' -and -not $udpProfile -and (Invoke-HandshakeRetry $i)) {
+        if ($retryThis -and $tcp -eq 1 -and $script:LastCurlCode -eq '000' -and -not $udpProfile -and (Invoke-HandshakeRetry $i)) {
             $winnerIdx = $i; $winnerMode = 'http'; $winnerLabel = $label
             break
         }

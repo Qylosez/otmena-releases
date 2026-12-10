@@ -101,7 +101,17 @@ function Update-VlessIpExclude {
         foreach ($ob in @($cfg.outbounds)) {
             foreach ($hop in @($ob.settings.vnext)) {
                 $addr = [string]$hop.address
-                if ($addr -match '^\d{1,3}(\.\d{1,3}){3}$' -and -not $ips.Contains($addr)) { [void]$ips.Add($addr) }
+                if ($addr -match '^\d{1,3}(\.\d{1,3}){3}$') {
+                    if (-not $ips.Contains($addr)) { [void]$ips.Add($addr) }
+                } elseif ($addr) {
+                    try {
+                        foreach ($resolved in @([Net.Dns]::GetHostAddresses($addr))) {
+                            if ($resolved.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork) { continue }
+                            $ip = $resolved.IPAddressToString
+                            if (-not $ips.Contains($ip)) { [void]$ips.Add($ip) }
+                        }
+                    } catch {}
+                }
             }
         }
     } catch { return }

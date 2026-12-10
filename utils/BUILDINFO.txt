@@ -1,11 +1,11 @@
-Otmena build 1.1.66
+Otmena build 1.1.67
 Date: 2026-11-20
 Zapret: Flowseal/zapret-discord-youtube 1.10.1. Fake packets (quic/tls/stun/discord) ship in bin so an update does not wipe them and winws can start.
 WinDivert: 2.2.2-A (official), loaded from C:\ProgramData\Otmena\bin
-VLESS: vpn.dance USA 45.77.122.255 (Reality SNI video.yahoo.com, until 23.12.2026)
+VLESS: vpn.dance USA pl13.devs.dance:2087 (Reality SNI pl13.devs.dance, flow xtls-rprx-vision, until 23.12.2026)
 Spare: Nexus https://link.nexus-freedom.online/api/sub/S-KN2RmwbSnqee5h (skipped while the panel says the device limit is full)
 Autostart: utils\autostart.on + Startup + HKCU Run + logon task, waits for network before sync
-Cursor: USA TCP 8444 (short id d7e1a2bb, SNI video.yahoo.com) is dialed through the YouTube exit 194.55.244.117. The direct USA address is blackholed from this ISP, and that exit follows a whole ClientHello, so the hello is split (10-20) and the exit keeps 45.77.122.255. That path returns HTTP 200. TCP 443, WS 8447 and gRPC 8443 on this server use the same chain. Auto 216.195.211.46 also opens api2 but is not the route. Telegram SOCKS stays on the YouTube exit directly. A 403 is a region block, not a working tunnel. The probe still tries this chain when the country TCP check is 0. A dead tunnel removes the Cursor proxy in work mode too, after a resync and a second probe.
+Cursor: USA pl13.devs.dance TCP 2087 with flow xtls-rprx-vision. Without that flow the same server returns HTTP 000. yt1.devs.dance:443 returns 403 for Cursor and does not open telegram.org, so Telegram SOCKS uses the USA exit too. Nexus spare nodes are in the profile list and the probe tries them when pl13 does not open api2, without spending the deadline on fragment retries of every other address. A 403 is a region block. A dead tunnel removes the Cursor proxy in work mode too.
 Telegram: SOCKS 10808 uses the YouTube exit 194.55.244.117 so Telegram keeps working when the Germany IP stops answering. Cursor does not use that exit.
 Telegram: insert proxy-dag.ru and SOCKS via Telegram.exe even when tg:// is taken by the Store app
 Telegram spare MTProto list for manual entry: data.mtproxy.cc, mtpvideo.my, 138.124.127.179

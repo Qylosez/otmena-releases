@@ -291,11 +291,10 @@ $hostLine        "path": $(Get-JsonString $link.Path)
       }
 "@)
     }
-    # The YouTube exit sniffs a whole ClientHello and follows its SNI, so a
-    # tunnel to the country server only authenticates when the hello is split.
-    # The exit itself must dial straight out, or the chain loops.
+    # The YouTube exit is for Telegram. It must dial straight out. Cursor uses
+    # the country profile, and a different UUID is the Nexus spare.
     $isRelay = $false
-    if ($script:ChainViaRelay -and $link.Type -eq 'ws' -and $script:PrimaryUuid -and [string]$link.Uuid -and ([string]$link.Uuid -ne [string]$script:PrimaryUuid) -and -not $script:RelaySeen) {
+    if (-not $script:RelaySeen -and (Test-YoutubeExit $link)) {
         $isRelay = $true
         $script:RelaySeen = $true
     }
@@ -329,6 +328,14 @@ $stream
       }
     }
 "@
+}
+
+function Test-YoutubeExit($link) {
+    # Only a separate WS exit (the old YouTube relay) is split off for Telegram.
+    # yt1.devs.dance is the same subscription and does not complete TLS to
+    # telegram.org, so it must not take the Telegram inbound.
+    if ([string]$link.Type -eq 'ws' -and $script:PrimaryUuid -and [string]$link.Uuid -and ([string]$link.Uuid -ne [string]$script:PrimaryUuid)) { return $true }
+    return $false
 }
 
 function Get-LinkRank($link) {
@@ -409,6 +416,21 @@ function Get-TagForLink($link, $used) {
     return $tag
 }
 
+function Read-SpareCache {
+    $cache = Join-Path $vlessDir 'spare.cache.json'
+    if (-not (Test-Path -LiteralPath $cache)) { return @() }
+    try { return @((Get-Content -LiteralPath $cache -Raw -Encoding UTF8 | ConvertFrom-Json)) } catch { return @() }
+}
+
+function Write-SpareCache($links) {
+    $cache = Join-Path $vlessDir 'spare.cache.json'
+    try {
+        $json = @($links) | ConvertTo-Json -Compress -Depth 4
+        $utf8 = New-Object System.Text.UTF8Encoding $false
+        [IO.File]::WriteAllText($cache, $json, $utf8)
+    } catch {}
+}
+
 function Get-SpareVlessLinks {
     $script:SpareState = 'off'
     $url = $null
@@ -419,7 +441,11 @@ function Get-SpareVlessLinks {
         } catch {}
     }
     if (-not $url) { return @() }
-    if ($Offline) { $script:SpareState = 'offline'; return @() }
+    if ($Offline) {
+        $cached = @(Read-SpareCache)
+        if ($cached.Count -gt 0) { $script:SpareState = 'cache' } else { $script:SpareState = 'offline' }
+        return $cached
+    }
     $body = $null
     try {
         $headers = @{
@@ -433,19 +459,18 @@ function Get-SpareVlessLinks {
         $body = [string]$resp.Content
     } catch {
         $script:SpareState = 'fetch-fail'
-        return @()
+        return @(Read-SpareCache)
     }
-    if (-not $body) { $script:SpareState = 'empty'; return @() }
-    # The panel sends 0.0.0.0:1 when the device limit is full. Never route through that.
-    if ($body.Contains('0.0.0.0') -and $body.Contains('00000000-0000-0000-0000-000000000000')) {
-        $script:SpareState = 'limit'
-        return @()
-    }
+    if (-not $body) { $script:SpareState = 'empty'; return @(Read-SpareCache) }
+    # 0.0.0.0:1 with a nil id is the device-limit placeholder. The routing
+    # table also contains 0.0.0.0/8, so a whole-body search must not drop a real spare.
     $parsed = @()
-    try { $parsed = @($body | ConvertFrom-Json) } catch { $script:SpareState = 'bad'; return @() }
-    $out = New-Object System.Collections.Generic.List[object]
+    try { $parsed = @($body | ConvertFrom-Json) } catch { $script:SpareState = 'bad'; return @(Read-SpareCache) }
+    $bestByItem = New-Object System.Collections.Generic.List[object]
+    $seenSpare = @{}
     foreach ($item in $parsed) {
         if (-not $item.outbounds) { continue }
+        $best = $null
         foreach ($ob in @($item.outbounds)) {
             if ([string]$ob.protocol -ne 'vless') { continue }
             $vnext = @($ob.settings.vnext)
@@ -458,7 +483,7 @@ function Get-SpareVlessLinks {
             $port = 0
             try { $port = [int]$node.port } catch { $port = 0 }
             $id = [string]$user.id
-            if (-not $addr -or $addr -eq '0.0.0.0' -or $port -le 1) { continue }
+            if (-not $addr -or $addr -eq '0.0.0.0' -or $addr -eq '127.0.0.1' -or $port -le 1) { continue }
             if ($id -like '00000000-*') { continue }
             $ss = $ob.streamSettings
             $net = 'tcp'
@@ -490,16 +515,34 @@ function Get-SpareVlessLinks {
                 elseif ($ss.wsSettings.host) { $hosth = [string]$ss.wsSettings.host }
             }
             if ($ss -and $ss.grpcSettings -and $ss.grpcSettings.serviceName) { $svc = [string]$ss.grpcSettings.serviceName }
-            [void]$out.Add([PSCustomObject]@{
+            $remark = 'nexus'
+            if ($item.remarks) { $remark = [string]$item.remarks }
+            $cand = [PSCustomObject]@{
                 Uuid = $id; Address = $addr; Port = $port; Type = $net; Security = $sec
                 Sni = $sni; Fp = $fp; Pbk = $pbk; Sid = $sid; Path = $path; Host = $hosth
-                Service = $svc; Flow = $flow; Remark = 'nexus'
-            })
-            if ($out.Count -ge 4) { break }
+                Service = $svc; Flow = $flow; Remark = $remark
+            }
+            if (-not $best -or $port -gt [int]$best.Port) { $best = $cand }
         }
-        if ($out.Count -ge 4) { break }
+        if (-not $best) { continue }
+        $key = '{0}|{1}' -f $best.Address, $best.Port
+        if ($seenSpare.ContainsKey($key)) { continue }
+        $seenSpare[$key] = $true
+        [void]$bestByItem.Add($best)
     }
-    if ($out.Count -gt 0) { $script:SpareState = 'ok' } else { $script:SpareState = 'none' }
+    $ranked = @($bestByItem | Sort-Object @{ Expression = { if ([int]$_.Port -gt 443) { 0 } else { 1 } } }, @{ Expression = { -[int]$_.Port } }, @{ Expression = { [string]$_.Address } })
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($cand in $ranked) {
+        [void]$out.Add($cand)
+        if ($out.Count -ge 8) { break }
+    }
+    if ($out.Count -gt 0) {
+        $script:SpareState = 'ok'
+        Write-SpareCache @($out)
+    } else {
+        $script:SpareState = 'none'
+        return @(Read-SpareCache)
+    }
     return @($out)
 }
 
@@ -566,12 +609,7 @@ $bestN = -1
 foreach ($id in $uuidCount.Keys) {
     if ($uuidCount[$id] -gt $bestN) { $bestN = $uuidCount[$id]; $script:PrimaryUuid = $id }
 }
-$unique = @($unique | Sort-Object @{ Expression = { Get-LinkRank $_ } }, @{ Expression = { [string]$_.Address } }, @{ Expression = { [int]$_.Port } })
-
-if ($ProfileIndex -ge 0 -and $ProfileIndex -lt $unique.Count) {
-    $unique = @($unique[$ProfileIndex])
-    $Single = $true
-} elseif (-not $Single) {
+if ($ProfileIndex -ge 0 -or -not $Single) {
     foreach ($s in @(Get-SpareVlessLinks)) {
         if (-not $s.Address) { continue }
         $k = '{0}|{1}|{2}' -f $s.Address, $s.Port, $s.Type
@@ -579,6 +617,12 @@ if ($ProfileIndex -ge 0 -and $ProfileIndex -lt $unique.Count) {
         $seen[$k] = $true
         $unique += $s
     }
+}
+$unique = @($unique | Sort-Object @{ Expression = { Get-LinkRank $_ } }, @{ Expression = { [string]$_.Address } }, @{ Expression = { [int]$_.Port } })
+
+if ($ProfileIndex -ge 0 -and $ProfileIndex -lt $unique.Count) {
+    $unique = @($unique[$ProfileIndex])
+    $Single = $true
 }
 
 $script:NeedFragment = $false
@@ -608,7 +652,7 @@ $selectorJson = ($selectorTags | ForEach-Object { Get-JsonString $_ }) -join ', 
 $relayTag = ''
 for ($ri = 0; $ri -lt $unique.Count -and $ri -lt $selectorTags.Count; $ri++) {
     $rl = $unique[$ri]
-    if ($rl.Type -eq 'ws' -and $script:PrimaryUuid -and [string]$rl.Uuid -and ([string]$rl.Uuid -ne [string]$script:PrimaryUuid)) {
+    if (Test-YoutubeExit $rl) {
         $relayTag = $selectorTags[$ri]
         break
     }
@@ -616,9 +660,9 @@ for ($ri = 0; $ri -lt $unique.Count -and $ri -lt $selectorTags.Count; $ri++) {
 $fragLen = '100-200'
 $fragIv = '10-20'
 if ($Fragment -eq 'tiny') { $fragLen = '1-3'; $fragIv = '1-5' }
-elseif ($relayTag -and $relayTag -ne $fallback) { $fragLen = '10-20'; $fragIv = '1-5' }
+elseif ($script:ChainViaRelay -and $relayTag -and $relayTag -ne $fallback) { $fragLen = '10-20'; $fragIv = '1-5' }
 $fragmentDial = ''
-if ($relayTag -and $relayTag -ne $fallback) {
+if ($script:ChainViaRelay -and $relayTag -and $relayTag -ne $fallback) {
     $fragmentDial = @"
 ,
       "streamSettings": {
@@ -696,9 +740,8 @@ $directRule
 "@
 } else {
     # The YouTube exit answers 403 for Cursor, so Cursor must not exit there.
-    # Its TCP to the country server is blackholed from this ISP, and that exit
-    # can still open the country port. Split the hello so the exit keeps the
-    # dialed IP instead of following the SNI. Telegram uses the exit directly.
+    # Telegram uses that exit directly. A Nexus spare is a later profile:
+    # the probe tries it when the country server does not open api2.
     if ($relayTag -and $relayTag -ne $fallback) {
         $proxyRules = @"
       {
