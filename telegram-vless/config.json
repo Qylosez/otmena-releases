@@ -70,8 +70,8 @@
       "settings": {
         "vnext": [
           {
-            "address": "pl13.devs.dance",
-            "port": 2087,
+            "address": "de2.devs.dance",
+            "port": 2096,
             "users": [
               {
                 "id": "dba95789-7106-4d4a-b63f-eb51ece554dd",
@@ -86,7 +86,7 @@
         "network": "tcp",
         "security": "reality",
         "realitySettings": {
-          "serverName": "pl13.devs.dance",
+          "serverName": "de2.devs.dance",
           "fingerprint": "qq",
           "publicKey": "p7a5Wl3-sp-x0xlZq1sL7fm3DaYqe1NcUmGUoTIFpHQ",
           "shortId": "7c6bd16a75c70bc0"
@@ -464,5 +464,5 @@
       }
     ]
   },
-  "remarks": "Otmena | vpn.dance | USA pl13.devs.dance:2087 vision | TG yt1.devs.dance:443 | spare nexus"
+  "remarks": "Otmena | vpn.dance | USA de2.devs.dance:2096 vision | spare nexus"
 }
