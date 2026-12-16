@@ -7,5 +7,5 @@
     "grpc"
   ],
   "probeUrl": "https://api2.cursor.sh",
-  "notes": "vpn.dance VLESS USA de2.devs.dance:2096 (Reality SNI de2.devs.dance, flow xtls-rprx-vision, sid 7c6bd16a75c70bc0, until 23.12.2026). Without flow the server returns HTTP 000. Cursor and Telegram both use this profile. Bot shows 0 of 5 device slots; the key still returns this profile. yt1.devs.dance:443 returns 403 for Cursor and does not open telegram.org. Nexus spare cache is tried when de2 does not open api2: Turkey 188.130.233.247:24443, Germany LTE, Austria 146.185.243.35:443. HTTP 10809, SOCKS 10810 and 10808. RU sites go direct."
+  "notes": "vpn.dance VLESS USA de2.devs.dance:2096 (Reality SNI de2.devs.dance, flow xtls-rprx-vision, sid 7c6bd16a75c70bc0, until 23.12.2026) is reached through Moscow yt1.devs.dance:443. The home ISP does not open 193.23.222.88 directly. yt1 as an exit returns 403 for Cursor and does not open telegram.org. Without flow the server returns HTTP 000. Bot shows 0 of 5 device slots; the key still returns this profile. Nexus spare cache is tried when the Moscow hop does not open api2: Turkey 188.130.233.247:24443, Germany LTE, Austria 146.185.243.35:443. HTTP 10809, SOCKS 10810 and 10808. RU sites go direct."
 }

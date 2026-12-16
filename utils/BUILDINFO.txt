@@ -1,11 +1,11 @@
-Otmena build 1.1.68
+Otmena build 1.1.69
 Date: 2026-11-20
 Zapret: Flowseal/zapret-discord-youtube 1.10.1. Fake packets (quic/tls/stun/discord) ship in bin so an update does not wipe them and winws can start.
 WinDivert: 2.2.2-A (official), loaded from C:\ProgramData\Otmena\bin
 VLESS: vpn.dance USA de2.devs.dance:2096 (Reality SNI de2.devs.dance, flow xtls-rprx-vision, until 23.12.2026)
 Spare: Nexus https://link.nexus-freedom.online/api/sub/S-KN2RmwbSnqee5h (skipped while the panel says the device limit is full)
 Autostart: utils\autostart.on + Startup + HKCU Run + logon task, waits for network before sync
-Cursor: USA de2.devs.dance TCP 2096 with flow xtls-rprx-vision. Without that flow the same server returns HTTP 000. yt1.devs.dance:443 returns 403 for Cursor and does not open telegram.org, so Telegram SOCKS uses the USA exit too. Nexus spare nodes are in the profile list and the probe tries them when de2 does not open api2, without spending the deadline on fragment retries of every other address. A 403 is a region block. A dead tunnel removes the Cursor proxy in work mode too. The bot line "0 of 5 devices" means no free device slot; the key still returns this profile.
+Cursor: the PC dials only Moscow yt1.devs.dance (5.59.204.71). That hop opens Frankfurt de2.devs.dance:2096 with flow xtls-rprx-vision. A direct Frankfurt check from another network can return 200 while this ISP never completes TCP to 193.23.222.88. yt1 as an exit returns 403 for Cursor and does not open telegram.org, so it is only the first hop. If that hop is quiet, the probe tries Nexus spare nodes and does not spend the deadline fragmenting every other address. A 403 is a region block. A dead tunnel removes the Cursor proxy in work mode too. The bot line "0 of 5 devices" means no free device slot; the key still returns this profile.
 Telegram: SOCKS 10808 uses the YouTube exit 194.55.244.117 so Telegram keeps working when the Germany IP stops answering. Cursor does not use that exit.
 Telegram: insert proxy-dag.ru and SOCKS via Telegram.exe even when tg:// is taken by the Store app
 Telegram spare MTProto list for manual entry: data.mtproxy.cc, mtpvideo.my, 138.124.127.179

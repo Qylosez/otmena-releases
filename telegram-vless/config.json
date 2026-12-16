@@ -90,6 +90,9 @@
           "fingerprint": "qq",
           "publicKey": "p7a5Wl3-sp-x0xlZq1sL7fm3DaYqe1NcUmGUoTIFpHQ",
           "shortId": "7c6bd16a75c70bc0"
+        },
+        "sockopt": {
+          "dialerProxy": "proxy-tcp-2"
         }
       }
     },
@@ -464,5 +467,5 @@
       }
     ]
   },
-  "remarks": "Otmena | vpn.dance | USA de2.devs.dance:2096 vision | spare nexus"
+  "remarks": "Otmena | vpn.dance | USA de2 via Moscow yt1 | Cursor HTTP 10809"
 }

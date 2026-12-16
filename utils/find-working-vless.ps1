@@ -169,7 +169,7 @@ try {
     Stop-Xray
     $fullRaw = ''
     try { $fullRaw = Get-Content -LiteralPath $configFile -Raw } catch {}
-    $chained = ($fullRaw -match '"dialerProxy": "proxy-ws-2"')
+    $chained = ($fullRaw -match '"dialerProxy": "proxy-tcp-2"' -or $fullRaw -match '"dialerProxy": "proxy-ws-2"')
     $fullTcpDead = $false
     if ($profileList.Count -gt 0 -and [string]$profileList[0] -notmatch '/hysteria' -and [string]$profileList[0] -match '^([^:]+):(\d+)/') {
         if (-not (Test-RemoteTcpQuick $Matches[1] ([int]$Matches[2]))) { $fullTcpDead = $true }
@@ -177,9 +177,9 @@ try {
     if ($fullTcpDead -and $chained) {
         # The country address is blackholed here. The config dials it through
         # the YouTube exit, so a dead direct TCP is not a dead tunnel.
-        Write-ProbeLog ("country tcp=0, dials through youtube exit {0}" -f $profileList[0])
+        Write-ProbeLog ("country tcp=0, dials through moscow hop {0}" -f $profileList[0])
         $fullTcpDead = $false
-        if ($TimeoutSec -lt 8) { $TimeoutSec = 8 }
+        if ($TimeoutSec -lt 12) { $TimeoutSec = 12 }
     }
     if ($fullTcpDead) {
         $script:LastCurlCode = '000'
@@ -198,7 +198,7 @@ try {
             Write-Output 'WORKING=1'
             exit 0
         }
-        if (-not $fullTcpDead -and $script:LastCurlCode -eq '000' -and (Invoke-HandshakeRetry 0)) {
+        if (-not $chained -and -not $fullTcpDead -and $script:LastCurlCode -eq '000' -and (Invoke-HandshakeRetry 0)) {
             $winnerIdx = 0
             $winnerMode = 'http'
             $winnerLabel = [string]$profileList[0]

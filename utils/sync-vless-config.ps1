@@ -298,16 +298,29 @@ $hostLine        "path": $(Get-JsonString $link.Path)
         $isRelay = $true
         $script:RelaySeen = $true
     }
+    $isMoscow = Test-MoscowHop $link
+    # The home ISP blackholes the Frankfurt address. Dial that profile through
+    # the Moscow hop. The hop itself must go out in one piece.
+    $chainThis = $false
+    if ($script:MoscowHopTag -and -not $isMoscow -and $script:PrimaryUuid -and [string]$link.Uuid -eq [string]$script:PrimaryUuid) {
+        $chainThis = $true
+    }
     # Port 443 is where the filter drops a whole ClientHello, so split it.
     # On 8444/8443 the TCP handshake already succeeds and a split hello just
     # hangs until curl gives up, so those ports go out in one piece — unless
     # the country address is reached through the YouTube exit.
     $fragThis = $false
-    if ($isRelay) { $fragThis = $false }
+    if ($isRelay -or $isMoscow -or $chainThis) { $fragThis = $false }
     elseif ($Fragment -eq 'force' -or $Fragment -eq 'tiny') { $fragThis = $true }
     elseif ($script:ChainViaRelay -and $Fragment -ne 'off') { $fragThis = $true }
     elseif ($Fragment -ne 'off' -and [int]$link.Port -eq 443) { $fragThis = $true }
-    if ($fragThis) {
+    if ($chainThis) {
+        $streamParts.Add(@"
+      "sockopt": {
+        "dialerProxy": "$($script:MoscowHopTag)"
+      }
+"@)
+    } elseif ($fragThis) {
         $script:NeedFragment = $true
         $streamParts.Add(@'
       "sockopt": {
@@ -328,6 +341,10 @@ $stream
       }
     }
 "@
+}
+
+function Test-MoscowHop($link) {
+    return ([string]$link.Address -match '^(?i)yt\d*\.devs\.dance$')
 }
 
 function Test-YoutubeExit($link) {
@@ -628,6 +645,18 @@ if ($ProfileIndex -ge 0 -and $ProfileIndex -lt $unique.Count) {
 $script:NeedFragment = $false
 $script:ChainViaRelay = $false
 $script:RelaySeen = $false
+$script:MoscowHopTag = ''
+$tagPreview = New-Object System.Collections.Generic.List[string]
+$haveCountry = $false
+foreach ($l in $unique) {
+    $previewTag = Get-TagForLink $l $tagPreview
+    if (Test-MoscowHop $l) {
+        if (-not $script:MoscowHopTag) { $script:MoscowHopTag = $previewTag }
+    } elseif ($script:PrimaryUuid -and [string]$l.Uuid -eq [string]$script:PrimaryUuid) {
+        $haveCountry = $true
+    }
+}
+if (-not $haveCountry) { $script:MoscowHopTag = '' }
 foreach ($l in $unique) {
     if ($l.Type -eq 'ws' -and $script:PrimaryUuid -and [string]$l.Uuid -and ([string]$l.Uuid -ne [string]$script:PrimaryUuid)) {
         $script:ChainViaRelay = $true
