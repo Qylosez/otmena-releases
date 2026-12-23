@@ -1,5 +1,5 @@
 {
-  "url": "https://key.vpn.dance/connect?key=a99adf937ffa7b9957ee",
+  "url": "https://key.vpn.dance/connect?key=7iu00Dxm9CUIhpmn9EfM",
   "spareUrl": "https://link.nexus-freedom.online/api/sub/S-KN2RmwbSnqee5h",
   "prefer": [
     "tcp",
@@ -7,5 +7,5 @@
     "grpc"
   ],
   "probeUrl": "https://api2.cursor.sh",
-  "notes": "vpn.dance VLESS USA de2.devs.dance:2096 (Reality SNI de2.devs.dance, flow xtls-rprx-vision, sid 7c6bd16a75c70bc0, until 23.12.2026) is reached through Moscow yt1.devs.dance:443. The home ISP does not open 193.23.222.88 directly. yt1 as an exit returns 403 for Cursor and does not open telegram.org. Without flow the server returns HTTP 000. Bot shows 0 of 5 device slots; the key still returns this profile. Nexus spare cache is tried when the Moscow hop does not open api2: Turkey 188.130.233.247:24443, Germany LTE, Austria 146.185.243.35:443. HTTP 10809, SOCKS 10810 and 10808. RU sites go direct."
+  "notes": "vpn.dance VLESS USA ee6.devs.dance:2096 (WS TLS SNI ee6.devs.dance, path /dws, until 23.01.2027) is reached through Moscow yt1.devs.dance:443. The home ISP does not open the Tallinn address 187.55.172.3 directly. yt1 as an exit returns 403 for Cursor and does not open telegram.org, so it is ranked after the country profile. Nexus spare cache is tried when the Moscow hop does not open api2: Turkey 188.130.233.247:24443, Germany LTE, Austria 146.185.243.35:443. HTTP 10809, SOCKS 10810 and 10808. RU sites go direct."
 }

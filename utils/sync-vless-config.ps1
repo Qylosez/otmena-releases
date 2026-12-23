@@ -371,6 +371,9 @@ function Get-LinkRank($link) {
     # The selected country is the UUID that appears most often. Auto-location
     # and the YouTube exit use other UUIDs and must not become the Cursor route.
     if ($script:PrimaryUuid -and [string]$link.Uuid -and ([string]$link.Uuid -ne [string]$script:PrimaryUuid)) { $rank += 15 }
+    # yt1 is the Moscow hop. It shares the country UUID and must not sort first:
+    # as an exit it answers 403 for Cursor and does not open telegram.org.
+    if (Test-MoscowHop $link) { $rank += 40 }
     return $rank
 }
 

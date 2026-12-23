@@ -65,68 +65,41 @@
   ],
   "outbounds": [
     {
-      "tag": "proxy-tcp",
+      "tag": "proxy-ws",
       "protocol": "vless",
       "settings": {
         "vnext": [
           {
-            "address": "de2.devs.dance",
+            "address": "ee6.devs.dance",
             "port": 2096,
             "users": [
               {
-                "id": "dba95789-7106-4d4a-b63f-eb51ece554dd",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
+                "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
+                "encryption": "none"
               }
             ]
           }
         ]
       },
       "streamSettings": {
-        "network": "tcp",
-        "security": "reality",
-        "realitySettings": {
-          "serverName": "de2.devs.dance",
-          "fingerprint": "qq",
-          "publicKey": "p7a5Wl3-sp-x0xlZq1sL7fm3DaYqe1NcUmGUoTIFpHQ",
-          "shortId": "7c6bd16a75c70bc0"
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "ee6.devs.dance",
+          "allowInsecure": false,
+          "fingerprint": "qq"
+        },
+        "wsSettings": {
+          "path": "/dws",
+          "host": "ee6.devs.dance"
         },
         "sockopt": {
-          "dialerProxy": "proxy-tcp-2"
+          "dialerProxy": "proxy-tcp-9"
         }
       }
     },
     {
-      "tag": "proxy-tcp-2",
-      "protocol": "vless",
-      "settings": {
-        "vnext": [
-          {
-            "address": "yt1.devs.dance",
-            "port": 443,
-            "users": [
-              {
-                "id": "dba95789-7106-4d4a-b63f-eb51ece554dd",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
-      },
-      "streamSettings": {
-        "network": "tcp",
-        "security": "reality",
-        "realitySettings": {
-          "serverName": "yt1.devs.dance",
-          "fingerprint": "qq",
-          "publicKey": "p7a5Wl3-sp-x0xlZq1sL7fm3DaYqe1NcUmGUoTIFpHQ",
-          "shortId": "7c6bd16a75c70bc0"
-        }
-      }
-    },
-    {
-      "tag": "proxy-tcp-3",
+      "tag": "proxy-tcp",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -155,7 +128,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-4",
+      "tag": "proxy-tcp-2",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -184,7 +157,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-5",
+      "tag": "proxy-tcp-3",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -213,7 +186,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-6",
+      "tag": "proxy-tcp-4",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -242,7 +215,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-7",
+      "tag": "proxy-tcp-5",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -271,7 +244,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-8",
+      "tag": "proxy-tcp-6",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -300,7 +273,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-9",
+      "tag": "proxy-tcp-7",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -332,7 +305,7 @@
       }
     },
     {
-      "tag": "proxy-tcp-10",
+      "tag": "proxy-tcp-8",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -360,6 +333,35 @@
         },
         "sockopt": {
           "dialerProxy": "fragment"
+        }
+      }
+    },
+    {
+      "tag": "proxy-tcp-9",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "yt1.devs.dance",
+            "port": 443,
+            "users": [
+              {
+                "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "yt1.devs.dance",
+          "fingerprint": "qq",
+          "publicKey": "p7a5Wl3-sp-x0xlZq1sL7fm3DaYqe1NcUmGUoTIFpHQ",
+          "shortId": "7c6bd16a75c70bc0"
         }
       }
     },
@@ -463,9 +465,9 @@
           "http-cursor",
           "socks-cursor"
         ],
-        "outboundTag": "proxy-tcp"
+        "outboundTag": "proxy-ws"
       }
     ]
   },
-  "remarks": "Otmena | vpn.dance | USA de2 via Moscow yt1 | Cursor HTTP 10809"
+  "remarks": "Otmena | vpn.dance | USA ee6 via Moscow yt1 | Cursor HTTP 10809"
 }

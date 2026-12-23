@@ -169,7 +169,7 @@ try {
     Stop-Xray
     $fullRaw = ''
     try { $fullRaw = Get-Content -LiteralPath $configFile -Raw } catch {}
-    $chained = ($fullRaw -match '"dialerProxy": "proxy-tcp-2"' -or $fullRaw -match '"dialerProxy": "proxy-ws-2"')
+    $chained = ($fullRaw -match '"dialerProxy": "proxy-')
     $fullTcpDead = $false
     if ($profileList.Count -gt 0 -and [string]$profileList[0] -notmatch '/hysteria' -and [string]$profileList[0] -match '^([^:]+):(\d+)/') {
         if (-not (Test-RemoteTcpQuick $Matches[1] ([int]$Matches[2]))) { $fullTcpDead = $true }
