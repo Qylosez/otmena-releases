@@ -1,5 +1,6 @@
-Otmena build 1.1.70
-Date: 2026-11-20
+Otmena build 1.1.71
+Date: 2026-12-23
+Google: google.ru and youtube.ru go through the tunnel. A blanket *.ru bypass sent them to the provider, and that line dropped Google even while Cursor stayed up.
 Zapret: Flowseal/zapret-discord-youtube 1.10.1. Fake packets (quic/tls/stun/discord) ship in bin so an update does not wipe them and winws can start.
 WinDivert: 2.2.2-A (official), loaded from C:\ProgramData\Otmena\bin
 VLESS: vpn.dance USA ee6.devs.dance:2096 (WS TLS SNI ee6.devs.dance, path /dws, until 23.01.2027)

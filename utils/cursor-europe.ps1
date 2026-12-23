@@ -55,19 +55,12 @@ public static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntP
 }
 
 function Set-SystemProxyOn([int]$p) {
-    Set-ItemProperty -Path $regPath -Name ProxyServer -Value "127.0.0.1:$p" -Type String -Force
-    $bypass = Get-OtmenaProxyOverride
-    if (-not $bypass) { $bypass = '<local>;localhost;127.*;10.*;172.16.*;192.168.*;*.ru;*.su;*.xn--p1ai' }
-    Set-ItemProperty -Path $regPath -Name ProxyOverride -Value $bypass -Type String -Force
-    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 1 -Type DWord -Force
-    Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
+    Enable-OtmenaBrowserProxy -Port $p
     Update-WinInet
 }
 
 function Set-SystemProxyOff {
-    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 0 -Type DWord -Force
-    Remove-ItemProperty -Path $regPath -Name ProxyServer -ErrorAction SilentlyContinue
-    Remove-ItemProperty -Path $regPath -Name ProxyOverride -ErrorAction SilentlyContinue
+    Disable-OtmenaBrowserProxy
     Update-WinInet
 }
 

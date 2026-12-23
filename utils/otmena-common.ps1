@@ -214,16 +214,37 @@ function Get-OtmenaDirectDomainList {
     return $list.ToArray()
 }
 
+function Test-OtmenaGoogleHost([string]$HostName) {
+    $h = ([string]$HostName).Trim().TrimStart('*').TrimStart('.').ToLowerInvariant()
+    if (-not $h) { return $false }
+    foreach ($g in @('google.ru', 'youtube.ru')) {
+        if ($h -eq $g -or $h.EndsWith('.' + $g)) { return $true }
+    }
+    $f = Join-Path (Split-Path $PSScriptRoot -Parent) 'lists\list-google.txt'
+    if (-not (Test-OtmenaPath $f)) { return $false }
+    foreach ($line in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+        $d = ([string]$line).Trim().ToLowerInvariant()
+        if (-not $d -or $d.StartsWith('#')) { continue }
+        if ($d -notmatch '\.(ru|su|xn--p1ai)$') { continue }
+        if ($h -eq $d -or $h.EndsWith('.' + $d)) { return $true }
+    }
+    return $false
+}
+
 function Get-OtmenaProxyOverride {
     $parts = New-Object System.Collections.Generic.List[string]
-    # *.ru / *.рф — Tesemost, Gosuslugi and any regional gov host skip the Europe proxy.
-    foreach ($x in @('<local>', 'localhost', '127.*', '10.*', '172.16.*', '192.168.*', '*.ru', '*.su', '*.xn--p1ai')) {
+    # A blanket *.ru bypass sends google.ru straight to the provider.
+    # Google .ru hosts stay on the tunnel. Other Russian sites stay direct:
+    # the PAC keeps *.ru direct, and this list names the sites that must
+    # skip the proxy even when the browser ignores the PAC.
+    foreach ($x in @('<local>', 'localhost', '127.*', '10.*', '172.16.*', '192.168.*', '*.su', '*.xn--p1ai')) {
         [void]$parts.Add($x)
     }
     $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($p in $parts) { [void]$seen.Add($p) }
     foreach ($d in (Get-OtmenaDirectDomainList)) {
-        if ($d -match '\.(ru|su|xn--p1ai)$') { continue }
+        if (Test-OtmenaGoogleHost $d) { continue }
+        if ($d -match '\.(su|xn--p1ai)$') { continue }
         if (-not $seen.Add($d)) { continue }
         [void]$parts.Add($d)
         if ($d -notlike '*.*') { continue }
@@ -233,6 +254,86 @@ function Get-OtmenaProxyOverride {
         }
     }
     return ($parts.ToArray() -join ';')
+}
+
+function Get-OtmenaProxyPacPath {
+    $root = $env:LOCALAPPDATA
+    if (-not $root) { $root = $env:TEMP }
+    if (-not $root) { $root = 'C:\ProgramData' }
+    $dir = Join-Path $root 'Otmena'
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    return (Join-Path $dir 'proxy.pac')
+}
+
+function Write-OtmenaProxyPac {
+    param([int]$Port = 10809)
+    $path = Get-OtmenaProxyPacPath
+    $checks = New-Object System.Collections.Generic.List[string]
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($d in (Get-OtmenaDirectDomainList)) {
+        if (Test-OtmenaGoogleHost $d) { continue }
+        if ($d -match '\.(ru|su|xn--p1ai)$') { continue }
+        $name = $d.ToLowerInvariant()
+        if ($name -notmatch '^[a-z0-9.-]+$') { continue }
+        if (-not $seen.Add($name)) { continue }
+        [void]$checks.Add(('host === "{0}" || dnsDomainIs(host, ".{0}")' -f $name))
+    }
+    $directJs = ''
+    if ($checks.Count -gt 0) {
+        $directJs = '  if (' + ($checks.ToArray() -join ' || ') + ') return "DIRECT";'
+    }
+    $pac = @"
+function FindProxyForURL(url, host) {
+  host = (host || "").toLowerCase();
+  if (!host || isPlainHostName(host) || host === "localhost" || shExpMatch(host, "127.*") || shExpMatch(host, "10.*") || shExpMatch(host, "172.16.*") || shExpMatch(host, "192.168.*")) return "DIRECT";
+  if (host === "google.ru" || dnsDomainIs(host, ".google.ru") || host === "youtube.ru" || dnsDomainIs(host, ".youtube.ru")) return "PROXY 127.0.0.1:$Port";
+  if (dnsDomainIs(host, ".ru") || dnsDomainIs(host, ".su") || dnsDomainIs(host, ".xn--p1ai")) return "DIRECT";
+$directJs
+  return "PROXY 127.0.0.1:$Port";
+}
+"@
+    try {
+        [IO.File]::WriteAllText($path, $pac, [Text.UTF8Encoding]::new($false))
+    } catch {
+        return $null
+    }
+    return $path
+}
+
+function Get-OtmenaProxyPacUrl([string]$Path) {
+    if (-not $Path) { return $null }
+    try {
+        return ([Uri]([IO.Path]::GetFullPath($Path))).AbsoluteUri
+    } catch {
+        return $null
+    }
+}
+
+function Enable-OtmenaBrowserProxy {
+    param([int]$Port = 10809)
+    $regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    Set-ItemProperty -Path $regPath -Name ProxyServer -Value "127.0.0.1:$Port" -Type String -Force
+    $bypass = Get-OtmenaProxyOverride
+    if (-not $bypass) { $bypass = '<local>;localhost;127.*;10.*;172.16.*;192.168.*;*.su;*.xn--p1ai' }
+    Set-ItemProperty -Path $regPath -Name ProxyOverride -Value $bypass -Type String -Force
+    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 1 -Type DWord -Force
+    $pac = Write-OtmenaProxyPac -Port $Port
+    $pacUrl = Get-OtmenaProxyPacUrl $pac
+    if ($pacUrl) {
+        Set-ItemProperty -Path $regPath -Name AutoConfigURL -Value $pacUrl -Type String -Force
+    } else {
+        Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
+    }
+}
+
+function Disable-OtmenaBrowserProxy {
+    $regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 0 -Type DWord -Force
+    Remove-ItemProperty -Path $regPath -Name ProxyServer -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $regPath -Name ProxyOverride -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
 }
 
 function Test-OtmenaNetworkUp {

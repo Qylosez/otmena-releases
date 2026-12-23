@@ -408,6 +408,28 @@ function Get-DirectDomainJson {
     return ($items.ToArray() -join ', ')
 }
 
+function Get-GoogleDomainJson {
+    # google.ru matches domain:ru and would otherwise leave the tunnel.
+    # The browser then opens Google on the provider line, and that line drops it.
+    $f = Join-Path $rootDir 'lists\list-google.txt'
+    $items = New-Object System.Collections.Generic.List[string]
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($must in @('google.ru', 'youtube.ru')) {
+        if ($seen.Add($must)) { [void]$items.Add((Get-JsonString ('domain:' + $must))) }
+    }
+    if (Test-Path $f) {
+        Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object {
+            $d = ([string]$_).Trim()
+            if (-not $d -or $d.StartsWith('#')) { return }
+            if ($d -notmatch '^[a-z0-9.-]+$') { return }
+            if (-not $seen.Add($d)) { return }
+            [void]$items.Add((Get-JsonString ('domain:' + $d)))
+        }
+    }
+    if ($items.Count -eq 0) { return '' }
+    return ($items.ToArray() -join ', ')
+}
+
 function Get-ProbeUrl {
     $url = 'https://www.gstatic.com/generate_204'
     if (Test-Path $subFile) {
@@ -739,6 +761,17 @@ if ($directJson) {
       },
 "@
 }
+$googleJson = Get-GoogleDomainJson
+$googleRule = ''
+if ($googleJson -and $fallback) {
+    $googleRule = @"
+      {
+        "type": "field",
+        "domain": [$googleJson],
+        "outboundTag": $(Get-JsonString $fallback)
+      },
+"@
+}
 
 if ($useBalancer) {
     $routingInner = @"
@@ -754,6 +787,7 @@ if ($useBalancer) {
       }
     ],
     "rules": [
+$googleRule
 $directRule
       {
         "type": "field",
@@ -799,6 +833,7 @@ $directRule
     $routingInner = @"
     "domainStrategy": "IPIfNonMatch",
     "rules": [
+$googleRule
 $directRule
 $proxyRules
     ]

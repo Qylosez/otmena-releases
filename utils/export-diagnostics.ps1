@@ -62,6 +62,26 @@ if ($cursorDiag.SETTINGS_PROXY -and $cursorDiag.PROXY_URL -and ($cursorDiag.SETT
     [void]$sb.AppendLine('CURSOR_MISMATCH=1 (zapusti CURSOR-WORK.bat)')
 }
 
+function Get-OtmenaHttpCode([string]$Url, [string]$Proxy) {
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if (-not $curl) { return 'nocurl' }
+    $args = @('-sS', '-o', 'NUL', '-w', '%{http_code}', '--connect-timeout', '6', '--max-time', '10', '-L', '--max-redirs', '2', $Url)
+    if ($Proxy) { $args = @('-x', $Proxy) + $args }
+    $code = & curl.exe @args 2>$null
+    if (-not $code) { return '000' }
+    return ([string]$code).Trim()
+}
+$googleProxy = ''
+if (Test-PortListen 10809) { $googleProxy = 'http://127.0.0.1:10809' }
+if ($googleProxy) {
+    [void]$sb.AppendLine(('GOOGLE_COM_PROXY={0}' -f (Get-OtmenaHttpCode 'https://www.google.com' $googleProxy)))
+    [void]$sb.AppendLine(('GOOGLE_RU_PROXY={0}' -f (Get-OtmenaHttpCode 'https://www.google.ru' $googleProxy)))
+} else {
+    [void]$sb.AppendLine('GOOGLE_COM_PROXY=skip')
+    [void]$sb.AppendLine('GOOGLE_RU_PROXY=skip')
+}
+[void]$sb.AppendLine(('GOOGLE_RU_DIRECT={0}' -f (Get-OtmenaHttpCode 'https://www.google.ru' '')))
+
 $watchLog = Join-Path $PSScriptRoot 'cursor-watch.log'
 if (Test-OtmenaPath $watchLog) {
     [void]$sb.AppendLine('')
