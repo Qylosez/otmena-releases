@@ -763,6 +763,10 @@ switch ($Action) {
         $telegram = Start-TelegramFailover
         $zapret = Start-ZapretFailover
         $cursor = Start-CursorEurope
+        if ((Test-WorkMode) -and (Test-PortListen 10809)) {
+            . (Join-Path $PSScriptRoot 'cursor-system-proxy.ps1')
+            Enable-CursorSystemProxy -Port 10809
+        }
         if ($cursor) {
             $ep = Get-CursorTunnelEndpoint
             $mode = 'http'

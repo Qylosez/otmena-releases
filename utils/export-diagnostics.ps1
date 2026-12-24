@@ -97,6 +97,10 @@ if ($override.Length -gt 240) { $override = $override.Substring(0, 240) + '...' 
 [void]$sb.AppendLine(('BROWSER_PROXY_OVERRIDE={0}' -f $override))
 [void]$sb.AppendLine(('BROWSER_AUTOCONFIG={0}' -f (Get-OtmenaRegValue $reg 'AutoConfigURL')))
 [void]$sb.AppendLine(('BROWSER_AUTODETECT={0}' -f (Get-OtmenaRegValue $reg 'AutoDetect')))
+$winhttp = (& netsh.exe winhttp show proxy 2>$null | Out-String)
+$winhttp = ($winhttp -replace '\s+', ' ').Trim()
+if ($winhttp.Length -gt 240) { $winhttp = $winhttp.Substring(0, 240) + '...' }
+[void]$sb.AppendLine(('WINHTTP_PROXY={0}' -f $winhttp))
 
 function Get-OtmenaSystemHttpCode([string]$Url) {
     try {

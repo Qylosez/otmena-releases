@@ -256,6 +256,32 @@ function Get-OtmenaProxyOverride {
     return ($parts.ToArray() -join ';')
 }
 
+function Get-OtmenaNoProxyList {
+    # Cursor and NO_PROXY treat *.ru as google.ru too. Use the same explicit
+    # bypass list as the browser, where google.ru and youtube.ru stay proxied.
+    $override = Get-OtmenaProxyOverride
+    if (-not $override) { return 'localhost,127.0.0.1,::1' }
+    $parts = New-Object System.Collections.Generic.List[string]
+    foreach ($item in @('localhost', '127.0.0.1', '::1')) { [void]$parts.Add($item) }
+    foreach ($item in ($override -split ';')) {
+        $name = ([string]$item).Trim()
+        if (-not $name -or $name -eq '<local>') { continue }
+        if ($parts -notcontains $name) { [void]$parts.Add($name) }
+    }
+    return ($parts.ToArray() -join ',')
+}
+
+function Set-OtmenaWinHttpProxy {
+    param([int]$Port = 10809)
+    $bypass = Get-OtmenaProxyOverride
+    if (-not $bypass) { $bypass = 'localhost;127.*;<local>' }
+    & netsh.exe winhttp set proxy proxy-server="127.0.0.1:$Port" bypass-list="$bypass" | Out-Null
+}
+
+function Reset-OtmenaWinHttpProxy {
+    & netsh.exe winhttp reset proxy | Out-Null
+}
+
 function Get-OtmenaProxyPacPath {
     $root = $env:LOCALAPPDATA
     if (-not $root) { $root = $env:TEMP }
@@ -329,6 +355,7 @@ function Enable-OtmenaBrowserProxy {
         Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
     }
     Update-OtmenaWinInet
+    Set-OtmenaWinHttpProxy -Port $Port
 }
 
 function Disable-OtmenaBrowserProxy {
@@ -338,6 +365,7 @@ function Disable-OtmenaBrowserProxy {
     Remove-ItemProperty -Path $regPath -Name ProxyOverride -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
     Update-OtmenaWinInet
+    Reset-OtmenaWinHttpProxy
 }
 
 function Update-OtmenaWinInet {
