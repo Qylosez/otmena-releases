@@ -14,7 +14,7 @@ try {
 $rootDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $alt11Bat = Join-Path $rootDir 'scripts\general (ALT11).bat'
 $outFile = Join-Path $PSScriptRoot 'alt11-service-args.txt'
-$binMarker = '%BIN%winws.exe'
+$binMarker = '%BIN%winws2.exe'
 
 if (-not (Test-Path $alt11Bat)) {
     throw "Missing $alt11Bat"
@@ -22,6 +22,7 @@ if (-not (Test-Path $alt11Bat)) {
 
 $binDir = Join-Path $rootDir 'bin\'
 $listsDir = Join-Path $rootDir 'lists\'
+$luaDir = Join-Path $rootDir 'lua\'
 
 function Get-ShortPath([string]$path) {
     $fso = New-Object -ComObject Scripting.FileSystemObject
@@ -32,18 +33,22 @@ function Get-ShortPath([string]$path) {
 
 $binDirShort = (Get-ShortPath $binDir).TrimEnd('\') + '\'
 $listsDirShort = (Get-ShortPath $listsDir).TrimEnd('\') + '\'
+$luaDirShort = (Get-ShortPath $luaDir).TrimEnd('\') + '\'
 $raw = [System.IO.File]::ReadAllText($alt11Bat)
 $segment = ($raw -split [regex]::Escape($binMarker), 2)[1]
 if (-not $segment) {
-    throw 'Could not find winws.exe arguments in general (ALT11).bat'
+    throw 'Could not find winws2.exe arguments in general (ALT11).bat'
 }
 
 $segment = $segment -replace '\^[\r\n]+', ' '
 $segment = $segment -replace '[\r\n]+', ' '
 $segment = $segment.Replace('%BIN%', $binDirShort)
 $segment = $segment.Replace('%LISTS%', $listsDirShort)
+$segment = $segment.Replace('%LUA%', $luaDirShort)
 $segment = $segment.Replace('%GameFilterTCP%', '12')
 $segment = $segment.Replace('%GameFilterUDP%', '12')
+$segment = $segment.Replace('%YoutubeWSOptions%', '')
+$segment = $segment.Replace('%YoutubeWSProfile%', '')
 $segment = $segment -replace '\s+', ' '
 $segment = $segment.Trim()
 $segment = $segment.TrimStart('"').Trim()

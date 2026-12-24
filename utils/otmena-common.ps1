@@ -319,6 +319,8 @@ function Enable-OtmenaBrowserProxy {
     if (-not $bypass) { $bypass = '<local>;localhost;127.*;10.*;172.16.*;192.168.*;*.su;*.xn--p1ai' }
     Set-ItemProperty -Path $regPath -Name ProxyOverride -Value $bypass -Type String -Force
     Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 1 -Type DWord -Force
+    # Windows auto-detect can ignore both the PAC and the manual proxy.
+    Set-ItemProperty -Path $regPath -Name AutoDetect -Value 0 -Type DWord -Force
     $pac = Write-OtmenaProxyPac -Port $Port
     $pacUrl = Get-OtmenaProxyPacUrl $pac
     if ($pacUrl) {
@@ -326,6 +328,7 @@ function Enable-OtmenaBrowserProxy {
     } else {
         Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
     }
+    Update-OtmenaWinInet
 }
 
 function Disable-OtmenaBrowserProxy {
@@ -334,6 +337,19 @@ function Disable-OtmenaBrowserProxy {
     Remove-ItemProperty -Path $regPath -Name ProxyServer -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path $regPath -Name ProxyOverride -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
+    Update-OtmenaWinInet
+}
+
+function Update-OtmenaWinInet {
+    $sig = @'
+[DllImport("wininet.dll", SetLastError = true, CharSet = CharSet.Auto)]
+public static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
+'@
+    try {
+        $w = Add-Type -MemberDefinition $sig -Name 'WinInetOtmenaCommon' -Namespace 'Otmena' -PassThru -ErrorAction Stop
+        $w::InternetSetOption([IntPtr]::Zero, 39, [IntPtr]::Zero, 0) | Out-Null
+        $w::InternetSetOption([IntPtr]::Zero, 37, [IntPtr]::Zero, 0) | Out-Null
+    } catch {}
 }
 
 function Test-OtmenaNetworkUp {
@@ -546,7 +562,7 @@ function Ensure-WlanApiDll([string]$RootDir) {
 function Install-WinDivertRuntime {
     param([Parameter(Mandatory)][string]$RootDir)
     # WinDivert 2.2.2-A is the latest signed driver. It fails to load when
-    # winws.exe sits in OneDrive or a non-ASCII folder: the kernel service
+    # winws2.exe sits in OneDrive or a non-ASCII folder: the kernel service
     # cannot open WinDivert64.sys there. Stage the matched DLL+SYS+exe locally.
     $srcBin = Join-Path $RootDir 'bin'
     $dest = Join-Path $env:ProgramData 'Otmena\bin'
@@ -554,7 +570,7 @@ function Install-WinDivertRuntime {
         New-Item -ItemType Directory -Path $dest -Force | Out-Null
     }
     $names = New-Object System.Collections.Generic.List[string]
-    foreach ($n in @('winws.exe', 'WinDivert.dll', 'WinDivert64.sys', 'cygwin1.dll')) { [void]$names.Add($n) }
+    foreach ($n in @('winws2.exe', 'winws.exe', 'WinDivert.dll', 'WinDivert64.sys', 'cygwin1.dll')) { [void]$names.Add($n) }
     Get-ChildItem -LiteralPath $srcBin -Filter '*.bin' -File -ErrorAction SilentlyContinue | ForEach-Object {
         [void]$names.Add($_.Name)
     }
@@ -566,7 +582,7 @@ function Install-WinDivertRuntime {
         Unblock-OtmenaFile $to
     }
     $sys = Join-Path $dest 'WinDivert64.sys'
-    $exe = Join-Path $dest 'winws.exe'
+    $exe = Join-Path $dest 'winws2.exe'
     $dll = Join-Path $dest 'WinDivert.dll'
     if (-not (Test-Path -LiteralPath $sys) -or -not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $dll)) {
         return $null
@@ -577,7 +593,7 @@ function Install-WinDivertRuntime {
 }
 
 function Reset-WinDivertService {
-    if (Get-Process -Name winws -ErrorAction SilentlyContinue) { return }
+    if (Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue) { return }
     foreach ($svc in @('WinDivert', 'WinDivert14')) {
         & sc.exe stop $svc 2>$null | Out-Null
         & sc.exe delete $svc 2>$null | Out-Null

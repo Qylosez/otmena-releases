@@ -16,7 +16,7 @@ cs = read("app/ZapretApp.cs")
 ok("Запустить всё", "Запустить всё" in cs)
 ok("Cursor EU tile", 'StatusTile("Cursor EU"' in cs)
 ok("no Cursor Europe button", "btnCursor" not in cs and "Cursor → Europe" not in cs)
-ok("version 1.1.72", read("utils/app.version").strip() == "1.1.72")
+ok("version 1.1.73", read("utils/app.version").strip() == "1.1.73")
 ok("spare nexus url", "link.nexus-freedom.online/api/sub/S-KN2RmwbSnqee5h" in read("telegram-vless/subscription.json"))
 ok("spare skips dummy endpoint", "0.0.0.0" in read("utils/sync-vless-config.ps1") and "SPARE=" in read("utils/sync-vless-config.ps1"))
 launcher = read("utils/launcher.ps1")
@@ -34,7 +34,7 @@ ok("probe retries a hung handshake", "retry fragment=" in read("utils/find-worki
 ok("probe retries the same config once", "retry same" in read("utils/find-working-vless.ps1") and "Invoke-SameRetry" in read("utils/find-working-vless.ps1"))
 ok("sync keeps telegram on the relay", '["socks-tg"]' in read("utils/sync-vless-config.ps1") and '["http-cursor", "socks-cursor"]' in read("utils/sync-vless-config.ps1"))
 ok("plain handshake off port 443", "$Fragment -ne 'off' -and [int]$link.Port -eq 443" in read("utils/sync-vless-config.ps1"))
-ok("google filter skips vpn addresses", '--filter-tcp=443 --hostlist="%LISTS%list-google.txt" --ipset-exclude=' in read("scripts/general (ALT11).bat") and "Update-VlessIpExclude" in read("utils/launcher.ps1") and "187.55.172.3/32" in read("lists/ipset-exclude-user.txt") and "5.59.204.71/32" in read("lists/ipset-exclude-user.txt") and "GetHostAddresses" in read("utils/launcher.ps1"))
+ok("google filter skips vpn addresses", '--hostlist="%LISTS%list-google.txt"' in read("scripts/general (ALT11).bat") and 'ipset-exclude-user.txt' in read("scripts/general (ALT11).bat") and "winws2.exe" in read("scripts/general (ALT11).bat") and "YoutubeWS" not in read("scripts/general (ALT11).bat") and "Update-VlessIpExclude" in read("utils/launcher.ps1") and "187.55.172.3/32" in read("lists/ipset-exclude-user.txt") and "5.59.204.71/32" in read("lists/ipset-exclude-user.txt") and "GetHostAddresses" in read("utils/launcher.ps1"))
 ok("probe again if the first curl does not stick", read("utils/launcher.ps1").count("Invoke-CursorProfileSearch") >= 3 and "pervyj otvet ne uderzhalsya" in read("utils/launcher.ps1"))
 ok("tls hello is fragmented", '"dialerProxy": "fragment"' in read("telegram-vless/config.json") and '"packets": "tlshello"' in read("telegram-vless/config.json"))
 ok("spare is probed when the country fails", "spare.cache.json" in read("utils/sync-vless-config.ps1") and "Read-SpareCache" in read("utils/sync-vless-config.ps1") and "188.130.233.247" in read("telegram-vless/spare.cache.json") and "146.185.243.35" in read("telegram-vless/config.json") and "other address, no fragment retry" in read("utils/find-working-vless.ps1"))
@@ -105,7 +105,7 @@ origin_i = common.find("[void]$list.Add($origin)")
 ok("mirrors gh-proxy first", proxy_i != -1 and origin_i != -1 and proxy_i < origin_i)
 ok("download timeout short", "$sec = 10" in common or "TimeoutSec = 10" in common)
 apply = read("utils/apply-update.ps1")
-ok("download before kill xray", apply.find("Save-Package -source") < apply.find("Get-Process -Name winws, xray"))
+ok("download before kill xray", apply.find("Save-Package -source") < apply.find("Get-Process -Name winws, winws2, xray"))
 ok("bootstrap-update.ps1", (ROOT / "utils/bootstrap-update.ps1").is_file())
 ok("FIX-UPDATE.bat", (ROOT / "FIX-UPDATE.bat").is_file())
 ok("OTMENA-UPDATE.bat", (ROOT / "OTMENA-UPDATE.bat").is_file())
@@ -150,7 +150,7 @@ ok("RU direct telemost", "telemost.yandex.ru" in vless and "domain:gosuslugi.ru"
 ok("xray DIRECT all .ru", '"domain:ru"' in vless and '"domain:xn--p1ai"' in vless)
 ok("google.ru uses the tunnel before .ru direct", vless.find('"domain:google.ru"') != -1 and vless.find('"domain:google.ru"') < vless.find('"domain:ru"') and '"outboundTag": "proxy-ws"' in vless.split('"domain:google.ru"', 1)[1].split('"domain:ru"', 1)[0])
 ok("sync routes google before direct", "Get-GoogleDomainJson" in read("utils/sync-vless-config.ps1") and read("utils/sync-vless-config.ps1").count("$googleRule\n$directRule") >= 2)
-ok("diagnostics probe google", "GOOGLE_RU_PROXY" in read("utils/export-diagnostics.ps1") and "GOOGLE_COM_PROXY" in read("utils/export-diagnostics.ps1"))
+ok("diagnostics probe google", "GOOGLE_RU_PROXY" in read("utils/export-diagnostics.ps1") and "GOOGLE_COM_PROXY" in read("utils/export-diagnostics.ps1") and "GOOGLE_RU_SYSTEM" in read("utils/export-diagnostics.ps1") and "BROWSER_PROXY_ENABLE" in read("utils/export-diagnostics.ps1") and "BROWSER_AUTODETECT" in read("utils/export-diagnostics.ps1"))
 ok("youtube.ru stays on the google list", "youtube.ru" in read("lists/list-google.txt"))
 ok("direct list file", "telemost.yandex.ru" in read("lists/list-direct-ru.txt"))
 ok("direct gosuslugi CDN", "gu-st.ru" in read("lists/list-direct-ru.txt"))
@@ -164,12 +164,19 @@ ok("stuck WinDivert service reset", "sc.exe delete" in common and "'WinDivert'" 
 ok("launcher starts staged WinDivert", "Install-WinDivertRuntime" in read("utils/launcher.ps1"))
 ok("winws fake packets shipped", all((ROOT / "bin" / name).is_file() and (ROOT / "bin" / name).stat().st_size > 50 for name in (
     "quic_initial_www_google_com.bin",
+    "quic_initial_www_google_com_2.bin",
+    "quic_initial_www_google_com_3.bin",
     "tls_clienthello_www_google_com.bin",
+    "tls_clienthello_www_google_com_2.bin",
+    "tls_clienthello_www_google_com_3.bin",
     "tls_clienthello_max_ru.bin",
     "stun2.bin",
     "ACTIVE_DISCORD_UDP.bin",
     "ACTIVE_GAME_UDP.bin",
 )))
+ok("zapret 2 lua shipped", all((ROOT / "lua" / name).is_file() for name in ("blobs.lua", "zapret-lib.lua", "zapret-antidpi.lua")))
+ok("launcher starts winws2", "bin\\winws2.exe" in read("utils/launcher.ps1") and "%BIN%winws2.exe" in read("utils/sync-service-args.ps1") and "winws2" in read("utils/get-status.ps1"))
+ok("xray stays on 26.12.22", "v26.12.22" in read("utils/install-xray.ps1") and "releases/latest/download/Xray-windows-64.zip" not in read("utils/install-xray.ps1"))
 ok("gitignore keeps fake packets", "bin/*.bin" not in read(".gitignore"))
 ok("winws start log", "winws-start.log" in read("utils/launcher.ps1") and "winws-start.log" in read("utils/export-diagnostics.ps1"))
 ok("clean-stale-install.ps1", (ROOT / "utils/clean-stale-install.ps1").is_file())
@@ -178,7 +185,7 @@ ok("clean-stale empty dirs", "Sort-Object { $_.FullName.Length } -Descending" in
 ok("proxy override helper", "Get-OtmenaProxyOverride" in common)
 ok("proxy override keeps gov suffixes", "'*.xn--p1ai'" in common and "'*.su'" in common)
 ok("google.ru is not a blanket .ru bypass", "Test-OtmenaGoogleHost" in common and "google.ru" in common and "Write-OtmenaProxyPac" in common and "'*.ru'" not in common.split("function Get-OtmenaProxyOverride", 1)[1].split("function Get-OtmenaProxyPacPath", 1)[0])
-ok("browser pac sends google.ru to the tunnel", "dnsDomainIs(host, \".google.ru\")" in common and "Enable-OtmenaBrowserProxy" in read("utils/cursor-system-proxy.ps1") and "AutoConfigURL" in common)
+ok("browser pac sends google.ru to the tunnel", "dnsDomainIs(host, \".google.ru\")" in common and "Enable-OtmenaBrowserProxy" in read("utils/cursor-system-proxy.ps1") and "AutoConfigURL" in common and "AutoDetect" in common)
 ok("disable clears the google pac", "Disable-OtmenaBrowserProxy" in read("utils/cursor-system-proxy.ps1") and "Disable-OtmenaBrowserProxy" in read("utils/disable-system-proxy.ps1") and "AutoConfigURL" in common)
 ok("sync DIRECT .ru TLD", "'ru', 'su', 'xn--p1ai'" in read("utils/sync-vless-config.ps1"))
 sync = read("utils/sync-vless-config.ps1")

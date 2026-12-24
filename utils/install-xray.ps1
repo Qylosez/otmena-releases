@@ -86,7 +86,7 @@ function Install-FromUrl([string]$url, [string]$label) {
 function Install-FromGithubApi {
     Write-Step 'xray: GitHub API (XTLS/Xray-core)...' Cyan
     try {
-        $api = 'https://api.github.com/repos/XTLS/Xray-core/releases/latest'
+        $api = 'https://api.github.com/repos/XTLS/Xray-core/releases/tags/v26.12.22'
         $release = Invoke-RestMethod -Uri $api -UseBasicParsing -TimeoutSec 30 -Headers @{ 'User-Agent' = 'Otmena-Installer' }
         $asset = $release.assets | Where-Object { $_.name -match 'windows-64\.zip$' } | Select-Object -First 1
         if (-not $asset) { throw 'windows-64.zip not found' }
@@ -121,8 +121,8 @@ foreach ($lz in $localZips) {
 
 $urls = @(
     @{ Url = "https://github.com/$repo/releases/latest/download/$zipName"; Label = "Otmena releases ($zipName)" },
-    @{ Url = 'https://github.com/XTLS/Xray-core/releases/latest/download/Xray-windows-64.zip'; Label = 'XTLS direct' },
-    @{ Url = 'https://github.com/XTLS/Xray-core/releases/latest/download/xray-windows-64.zip'; Label = 'XTLS direct alt' }
+    @{ Url = 'https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-windows-64.zip'; Label = 'XTLS 26.12.22' },
+    @{ Url = 'https://github.com/XTLS/Xray-core/releases/download/v26.12.22/xray-windows-64.zip'; Label = 'XTLS 26.12.22 alt' }
 )
 
 foreach ($u in $urls) {
@@ -142,7 +142,7 @@ xray.exe not installed.
 
 Automatic download failed (GitHub may be blocked).
 1. On another PC download: $zipName from https://github.com/$repo/releases
-   or Xray-windows-64.zip from https://github.com/XTLS/Xray-core/releases
+   or Xray-windows-64.zip from https://github.com/XTLS/Xray-core/releases/tag/v26.12.22
 2. Put the zip into: $binDir
 3. Start Otmena again (it will unpack automatically).
 

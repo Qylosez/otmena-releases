@@ -16,7 +16,7 @@ if (Test-WinwsRunning) { exit 0 }
 Ensure-WlanApiDll $rootDir | Out-Null
 
 $argsFile = Join-Path $PSScriptRoot 'alt11-service-args.txt'
-$winws = Join-Path $rootDir 'bin\winws.exe'
+$winws = Join-Path $rootDir 'bin\winws2.exe'
 if (-not (Test-Path $winws) -or -not (Test-Path $argsFile)) { exit 1 }
 
 $raw = (Get-Content -LiteralPath $argsFile -Raw -ErrorAction SilentlyContinue)

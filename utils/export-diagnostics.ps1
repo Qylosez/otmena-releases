@@ -82,6 +82,46 @@ if ($googleProxy) {
 }
 [void]$sb.AppendLine(('GOOGLE_RU_DIRECT={0}' -f (Get-OtmenaHttpCode 'https://www.google.ru' '')))
 
+$regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+$reg = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
+function Get-OtmenaRegValue($obj, [string]$name) {
+    if (-not $obj) { return '' }
+    $v = $obj.$name
+    if ($null -eq $v) { return '' }
+    return [string]$v
+}
+[void]$sb.AppendLine(('BROWSER_PROXY_ENABLE={0}' -f (Get-OtmenaRegValue $reg 'ProxyEnable')))
+[void]$sb.AppendLine(('BROWSER_PROXY_SERVER={0}' -f (Get-OtmenaRegValue $reg 'ProxyServer')))
+$override = Get-OtmenaRegValue $reg 'ProxyOverride'
+if ($override.Length -gt 240) { $override = $override.Substring(0, 240) + '...' }
+[void]$sb.AppendLine(('BROWSER_PROXY_OVERRIDE={0}' -f $override))
+[void]$sb.AppendLine(('BROWSER_AUTOCONFIG={0}' -f (Get-OtmenaRegValue $reg 'AutoConfigURL')))
+[void]$sb.AppendLine(('BROWSER_AUTODETECT={0}' -f (Get-OtmenaRegValue $reg 'AutoDetect')))
+
+function Get-OtmenaSystemHttpCode([string]$Url) {
+    try {
+        $req = [System.Net.HttpWebRequest]::Create($Url)
+        $req.Method = 'GET'
+        $req.AllowAutoRedirect = $true
+        $req.Timeout = 10000
+        $req.ReadWriteTimeout = 10000
+        $req.UserAgent = 'Otmena-Diagnostics'
+        $resp = $req.GetResponse()
+        $code = [int]$resp.StatusCode
+        $resp.Close()
+        return [string]$code
+    } catch [System.Net.WebException] {
+        if ($_.Exception.Response) {
+            try { return [string][int]$_.Exception.Response.StatusCode } catch {}
+        }
+        return '000'
+    } catch {
+        return '000'
+    }
+}
+[void]$sb.AppendLine(('GOOGLE_COM_SYSTEM={0}' -f (Get-OtmenaSystemHttpCode 'https://www.google.com')))
+[void]$sb.AppendLine(('GOOGLE_RU_SYSTEM={0}' -f (Get-OtmenaSystemHttpCode 'https://www.google.ru')))
+
 $watchLog = Join-Path $PSScriptRoot 'cursor-watch.log'
 if (Test-OtmenaPath $watchLog) {
     [void]$sb.AppendLine('')

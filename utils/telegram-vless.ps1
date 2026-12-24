@@ -98,9 +98,9 @@ function Ensure-ZapretAlt11 {
             return
         }
     }
-    $winws = Get-Process -Name winws -ErrorAction SilentlyContinue
+    $winws = Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue
     if ($winws) {
-        Write-Color 'Zapret ALT11 (winws) is running - Discord/YouTube OK.' Green
+        Write-Color 'Zapret ALT11 (winws2) is running - Discord/YouTube OK.' Green
         return
     }
     Write-Color 'Zapret NOT running! Run USTANOVIT-AUTOZAPUSK.bat as Admin.' Red

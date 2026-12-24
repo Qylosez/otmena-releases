@@ -20,7 +20,7 @@ function Disable-WorkMode {
 }
 
 function Test-WinwsRunning {
-    return [bool](Get-Process -Name winws -ErrorAction SilentlyContinue)
+    return [bool](Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue)
 }
 
 function Test-ServiceAvailable {
@@ -40,7 +40,7 @@ function Start-ZapretAlt11([string]$rootDir) {
     if (-not (Get-Command Install-WinDivertRuntime -ErrorAction SilentlyContinue)) {
         . (Join-Path $PSScriptRoot 'otmena-common.ps1')
     }
-    $winws = Join-Path $rootDir 'bin\winws.exe'
+    $winws = Join-Path $rootDir 'bin\winws2.exe'
     $argsFile = Join-Path $PSScriptRoot 'alt11-service-args.txt'
     if (-not (Test-Path $winws) -or -not (Test-Path $argsFile)) { return $false }
     $raw = (Get-Content -LiteralPath $argsFile -Raw -ErrorAction SilentlyContinue)

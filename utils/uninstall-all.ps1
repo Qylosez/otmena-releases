@@ -36,6 +36,7 @@ cmd /c 'net stop WinDivert' 2>$null | Out-Null
 cmd /c 'sc delete WinDivert' 2>$null | Out-Null
 
 taskkill /IM winws.exe /F 2>$null | Out-Null
+taskkill /IM winws2.exe /F 2>$null | Out-Null
 taskkill /IM xray.exe /F 2>$null | Out-Null
 if ($DeleteFolder) {
     taskkill /IM Otmena.exe /F 2>$null | Out-Null

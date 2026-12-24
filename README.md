@@ -4,7 +4,7 @@
 
 Один файл `Otmena.exe`, без установки в систему. Запустил — нажал **Запустить** — сервисы сами подбирают рабочий способ подключения.
 
-> Основано на [zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube) **1.10.1**, доработано под удобный запуск с рабочих ПК. Telegram и Cursor идут через ключ [vpn.dance](https://vpn.dance) (VLESS Reality, Литва).
+> Основано на [zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube) **2.0.0**, доработано под удобный запуск с рабочих ПК. Telegram и Cursor идут через ключ [vpn.dance](https://vpn.dance) (VLESS Reality, Литва).
 
 ---
 
@@ -12,7 +12,7 @@
 
 | Сервис | Как работает |
 |--------|----------------|
-| **Discord / YouTube** | Обход DPI через `winws.exe` (нужны права администратора) |
+| **Discord / YouTube** | Обход DPI через `winws2.exe` (нужны права администратора) |
 | **Telegram** | Локальный SOCKS через VLESS (xray + ключ vpn.dance) или резервный MTProto-прокси |
 | **Авто-переключение** | Если один способ не сработал — пробует следующий |
 | **Автозапуск** | Можно включить при входе в Windows |
