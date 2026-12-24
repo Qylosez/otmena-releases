@@ -1,5 +1,7 @@
-Otmena build 1.1.71
-Date: 2026-12-23
+Otmena build 1.1.72
+Date: 2026-12-24
+Xray: outbound settings are flat (address, port, id). Xray 26.12.22 refuses the old settings.vnext block, so the tunnel never started and Google went out on the provider line.
+Google: google.ru and youtube.ru go through the tunnel. A blanket *.ru bypass sent them to the provider, and that line dropped Google even while Cursor stayed up.
 Google: google.ru and youtube.ru go through the tunnel. A blanket *.ru bypass sent them to the provider, and that line dropped Google even while Cursor stayed up.
 Zapret: Flowseal/zapret-discord-youtube 1.10.1. Fake packets (quic/tls/stun/discord) ship in bin so an update does not wipe them and winws can start.
 WinDivert: 2.2.2-A (official), loaded from C:\ProgramData\Otmena\bin

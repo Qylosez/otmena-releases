@@ -68,18 +68,10 @@
       "tag": "proxy-ws",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "ee6.devs.dance",
-            "port": 2096,
-            "users": [
-              {
-                "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
-                "encryption": "none"
-              }
-            ]
-          }
-        ]
+        "address": "ee6.devs.dance",
+        "port": 2096,
+        "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
+        "encryption": "none"
       },
       "streamSettings": {
         "network": "ws",
@@ -102,19 +94,11 @@
       "tag": "proxy-tcp",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "146.185.240.191",
-            "port": 24444,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "146.185.240.191",
+        "port": 24444,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -131,19 +115,11 @@
       "tag": "proxy-tcp-2",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "188.130.233.247",
-            "port": 24443,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "188.130.233.247",
+        "port": 24443,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -160,19 +136,11 @@
       "tag": "proxy-tcp-3",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "188.130.233.247",
-            "port": 34443,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "188.130.233.247",
+        "port": 34443,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -189,19 +157,11 @@
       "tag": "proxy-tcp-4",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "188.225.38.45",
-            "port": 24483,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "188.225.38.45",
+        "port": 24483,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -218,19 +178,11 @@
       "tag": "proxy-tcp-5",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "188.225.57.246",
-            "port": 24494,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "188.225.57.246",
+        "port": 24494,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -247,19 +199,11 @@
       "tag": "proxy-tcp-6",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "79.137.175.39",
-            "port": 11443,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "79.137.175.39",
+        "port": 11443,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -276,19 +220,11 @@
       "tag": "proxy-tcp-7",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "146.185.243.16",
-            "port": 443,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "146.185.243.16",
+        "port": 443,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -308,19 +244,11 @@
       "tag": "proxy-tcp-8",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "146.185.243.35",
-            "port": 443,
-            "users": [
-              {
-                "id": "2fdc97c9-6180-400f-94b9-e582db891899",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "146.185.243.35",
+        "port": 443,
+        "id": "2fdc97c9-6180-400f-94b9-e582db891899",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",
@@ -340,19 +268,11 @@
       "tag": "proxy-tcp-9",
       "protocol": "vless",
       "settings": {
-        "vnext": [
-          {
-            "address": "yt1.devs.dance",
-            "port": 443,
-            "users": [
-              {
-                "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
-                "encryption": "none",
-                "flow": "xtls-rprx-vision"
-              }
-            ]
-          }
-        ]
+        "address": "yt1.devs.dance",
+        "port": 443,
+        "id": "c457344c-845c-4a9e-8274-4b023a0d9f78",
+        "encryption": "none",
+        "flow": "xtls-rprx-vision"
       },
       "streamSettings": {
         "network": "tcp",

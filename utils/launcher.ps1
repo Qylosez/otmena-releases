@@ -99,7 +99,11 @@ function Update-VlessIpExclude {
     try {
         $cfg = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
         foreach ($ob in @($cfg.outbounds)) {
-            foreach ($hop in @($ob.settings.vnext)) {
+            $hops = @($ob.settings.vnext)
+            if (-not $hops -or -not $hops[0]) {
+                if ($ob.settings.address) { $hops = @($ob.settings) } else { $hops = @() }
+            }
+            foreach ($hop in $hops) {
                 $addr = [string]$hop.address
                 if ($addr -match '^\d{1,3}(\.\d{1,3}){3}$') {
                     if (-not $ips.Contains($addr)) { [void]$ips.Add($addr) }
