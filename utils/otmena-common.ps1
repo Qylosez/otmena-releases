@@ -283,10 +283,10 @@ function Reset-OtmenaWinHttpProxy {
 }
 
 function Get-OtmenaProxyPacPath {
-    $root = $env:LOCALAPPDATA
-    if (-not $root) { $root = $env:TEMP }
-    if (-not $root) { $root = 'C:\ProgramData' }
-    $dir = Join-Path $root 'Otmena'
+    # The browser reads the PAC as the logged-on user. Keep the file in a
+    # folder every profile can open, including after an elevated start.
+    $dir = Join-Path $env:ProgramData 'Otmena'
+    if (-not $env:ProgramData) { $dir = 'C:\ProgramData\Otmena' }
     if (-not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
@@ -322,6 +322,12 @@ $directJs
 "@
     try {
         [IO.File]::WriteAllText($path, $pac, [Text.UTF8Encoding]::new($false))
+        try {
+            $acl = Get-Acl -LiteralPath $path
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule('Users', 'Read', 'Allow')
+            $acl.SetAccessRule($rule)
+            Set-Acl -LiteralPath $path -AclObject $acl
+        } catch {}
     } catch {
         return $null
     }
