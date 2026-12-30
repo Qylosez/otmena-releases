@@ -266,13 +266,20 @@ function Enable-CursorTunnelProxy {
 
     $ep = Get-CursorTunnelEndpoint
     if (-not $ep) {
-        Clear-StaleCursorProxy -Quiet:$Quiet | Out-Null
+        # Google in the browser still needs the system proxy when 10809 is up.
+        # A failed Cursor probe must not send google.ru back to the provider.
+        if ((Test-WorkModeEnabled) -and (Test-PortListen $script:CursorHttpPort)) {
+            . (Join-Path $PSScriptRoot 'cursor-system-proxy.ps1')
+            Enable-CursorSystemProxy -Port $script:CursorHttpPort
+        } else {
+            Clear-StaleCursorProxy -Quiet:$Quiet | Out-Null
+        }
         return $false
     }
 
     $proxyScript = Join-Path $PSScriptRoot 'cursor-proxy.ps1'
     & $proxyScript -Mode $ep.Mode -Port $ep.Port -Label $ep.Label -Quiet:$Quiet -RestartCursor:$RestartCursor 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) { return $false }
+    $cursorProxyOk = ($LASTEXITCODE -eq 0)
 
     if (Test-WorkModeEnabled) {
         . (Join-Path $PSScriptRoot 'cursor-system-proxy.ps1')
@@ -281,6 +288,8 @@ function Enable-CursorTunnelProxy {
             Enable-CursorSystemProxy -Port $sysPort
         }
     }
+
+    if (-not $cursorProxyOk) { return $false }
 
     Set-CursorProxyState -enabledByOtmena:$true -Mode $ep.Mode -Port $ep.Port -Label $ep.Label -MarkOk
     Start-CursorWatch | Out-Null

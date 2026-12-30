@@ -1,5 +1,5 @@
 @echo off
-set "LOCAL_VERSION=1.10.1"
+set "LOCAL_VERSION=2.0.0"
 set "ZROOT=%~dp0..\"
 set "ZSCR=%~dp0"
 
@@ -168,11 +168,11 @@ if not exist "%BIN_PATH%\*.sys" (
 )
 echo:
 
-tasklist /FI "IMAGENAME eq winws.exe" | find /I "winws.exe" > nul
+tasklist /FI "IMAGENAME eq winws2.exe" | find /I "winws2.exe" > nul
 if !errorlevel!==0 (
-    call :PrintGreen "Bypass (winws.exe) is RUNNING."
+    call :PrintGreen "Bypass (winws2.exe) is RUNNING."
 ) else (
-    call :PrintRed "Bypass (winws.exe) is NOT running."
+    call :PrintRed "Bypass (winws2.exe) is NOT running."
 )
 
 pause
@@ -216,10 +216,11 @@ if !errorlevel!==0 (
     echo Service "%SRVCNAME%" is not installed.
 )
 
-tasklist /FI "IMAGENAME eq winws.exe" | find /I "winws.exe" > nul
+tasklist /FI "IMAGENAME eq winws2.exe" | find /I "winws2.exe" > nul
 if !errorlevel!==0 (
-    taskkill /IM winws.exe /F > nul
+    taskkill /IM winws2.exe /F > nul
 )
+taskkill /IM winws.exe /F > nul
 
 sc query "WinDivert" >nul 2>&1
 if !errorlevel!==0 (
@@ -239,6 +240,12 @@ goto menu
 
 :: WORK MODE ===========================
 :status_zapret_work
+tasklist /FI "IMAGENAME eq winws2.exe" | find /I "winws2.exe" > nul
+if !errorlevel!==0 (
+    echo "winws2.exe" is ALREADY RUNNING. Close it first if you want to restart.
+    pause
+    exit /b
+)
 tasklist /FI "IMAGENAME eq winws.exe" | find /I "winws.exe" > nul
 if !errorlevel!==0 (
     echo "winws.exe" is ALREADY RUNNING. Close it first if you want to restart.
@@ -329,14 +336,14 @@ for /f "tokens=*" %%a in ('type "!selectedFile!"') do (
     set "line=%%a"
     call set "line=%%line:^!=EXCL_MARK%%"
 
-    echo !line! | findstr /i "%BIN%winws.exe" >nul
+    echo !line! | findstr /i "%BIN%winws2.exe" >nul
     if not errorlevel 1 (
         set "capture=1"
     )
 
     if !capture!==1 (
         if not defined args (
-            set "line=!line:*%BIN%winws.exe"=!"
+            set "line=!line:*%BIN%winws2.exe"=!"
         )
 
         set "temp_args="
@@ -410,7 +417,7 @@ set SRVCNAME=zapret
 
 net stop %SRVCNAME% >nul 2>&1
 sc delete %SRVCNAME% >nul 2>&1
-sc create %SRVCNAME% binPath= "\"%BIN_PATH%winws.exe\" !ARGS!" DisplayName= "zapret" start= auto
+sc create %SRVCNAME% binPath= "\"%BIN_PATH%winws2.exe\" !ARGS!" DisplayName= "zapret" start= auto
 sc description %SRVCNAME% "Zapret DPI bypass software"
 sc start %SRVCNAME%
 for %%F in ("!file%choice%!") do (
@@ -640,14 +647,14 @@ if exist "%hostsFile%" (
 )
 
 :: WinDivert conflict
-tasklist /FI "IMAGENAME eq winws.exe" | find /I "winws.exe" > nul
+tasklist /FI "IMAGENAME eq winws2.exe" | find /I "winws2.exe" > nul
 set "winws_running=!errorlevel!"
 
 sc query "WinDivert" | findstr /I "RUNNING STOP_PENDING" > nul
 set "windivert_running=!errorlevel!"
 
 if !winws_running! neq 0 if !windivert_running!==0 (
-    call :PrintYellow "[?] winws.exe is not running but WinDivert service is active. Attempting to delete WinDivert..."
+    call :PrintYellow "[?] winws2.exe is not running but WinDivert service is active. Attempting to delete WinDivert..."
     
     net stop "WinDivert" >nul 2>&1
     sc delete "WinDivert" >nul 2>&1

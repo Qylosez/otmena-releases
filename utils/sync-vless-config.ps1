@@ -242,10 +242,10 @@ function New-OutboundJson($link, [string]$tag) {
     if ($link.Type -eq 'hysteria') { return (New-HysteriaOutboundJson $link $tag) }
     $idJson = Get-JsonString $link.Uuid
     $addrJson = Get-JsonString $link.Address
-    $enc = '"encryption": "none"'
-    if ($link.Flow) { $enc += ', "flow": ' + (Get-JsonString $link.Flow) }
-    $user = "{ `"id`": $idJson, $enc }"
-    $vnext = "{ `"address`": $addrJson, `"port`": $($link.Port), `"users`": [ $user ] }"
+    # Xray 26.12.22 refuses settings.vnext. Address, port and id sit directly in settings.
+    # Older cores, including 26.3.27, load this flat form too.
+    $flat = "        `"address`": $addrJson,`n        `"port`": $($link.Port),`n        `"id`": $idJson,`n        `"encryption`": `"none`""
+    if ($link.Flow) { $flat += ",`n        `"flow`": " + (Get-JsonString $link.Flow) }
     $network = $link.Type
     $security = $link.Security
     if ($security -eq 'tls' -or $security -eq 'xtls') { $security = 'tls' }
@@ -334,7 +334,7 @@ $hostLine        "path": $(Get-JsonString $link.Path)
       "tag": "$tag",
       "protocol": "vless",
       "settings": {
-        "vnext": [ $vnext ]
+$flat
       },
       "streamSettings": {
 $stream
@@ -394,6 +394,28 @@ function Get-DirectDomainJson {
     $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($tld in @('ru', 'su', 'xn--p1ai')) {
         if ($seen.Add($tld)) { [void]$items.Add((Get-JsonString ('domain:' + $tld))) }
+    }
+    if (Test-Path $f) {
+        Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object {
+            $d = ([string]$_).Trim()
+            if (-not $d -or $d.StartsWith('#')) { return }
+            if ($d -notmatch '^[a-z0-9.-]+$') { return }
+            if (-not $seen.Add($d)) { return }
+            [void]$items.Add((Get-JsonString ('domain:' + $d)))
+        }
+    }
+    if ($items.Count -eq 0) { return '' }
+    return ($items.ToArray() -join ', ')
+}
+
+function Get-GoogleDomainJson {
+    # google.ru matches domain:ru and would otherwise leave the tunnel.
+    # The browser then opens Google on the provider line, and that line drops it.
+    $f = Join-Path $rootDir 'lists\list-google.txt'
+    $items = New-Object System.Collections.Generic.List[string]
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($must in @('google.ru', 'youtube.ru')) {
+        if ($seen.Add($must)) { [void]$items.Add((Get-JsonString ('domain:' + $must))) }
     }
     if (Test-Path $f) {
         Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object {
@@ -493,18 +515,30 @@ function Get-SpareVlessLinks {
         $best = $null
         foreach ($ob in @($item.outbounds)) {
             if ([string]$ob.protocol -ne 'vless') { continue }
-            $vnext = @($ob.settings.vnext)
-            if ($vnext.Count -lt 1) { continue }
-            $node = $vnext[0]
-            $users = @($node.users)
-            if ($users.Count -lt 1) { continue }
-            $user = $users[0]
-            $addr = [string]$node.address
+            $addr = ''
             $port = 0
-            try { $port = [int]$node.port } catch { $port = 0 }
-            $id = [string]$user.id
+            $id = ''
+            $flow = $null
+            $vnext = @($ob.settings.vnext)
+            if ($vnext.Count -ge 1 -and $vnext[0]) {
+                $node = $vnext[0]
+                $users = @($node.users)
+                if ($users.Count -lt 1) { continue }
+                $user = $users[0]
+                $addr = [string]$node.address
+                try { $port = [int]$node.port } catch { $port = 0 }
+                $id = [string]$user.id
+                if ($user.flow) { $flow = [string]$user.flow }
+            } elseif ($ob.settings.address) {
+                $addr = [string]$ob.settings.address
+                try { $port = [int]$ob.settings.port } catch { $port = 0 }
+                $id = [string]$ob.settings.id
+                if ($ob.settings.flow) { $flow = [string]$ob.settings.flow }
+            } else {
+                continue
+            }
             if (-not $addr -or $addr -eq '0.0.0.0' -or $addr -eq '127.0.0.1' -or $port -le 1) { continue }
-            if ($id -like '00000000-*') { continue }
+            if (-not $id -or $id -like '00000000-*') { continue }
             $ss = $ob.streamSettings
             $net = 'tcp'
             $sec = 'none'
@@ -517,8 +551,6 @@ function Get-SpareVlessLinks {
             $path = '/'
             $hosth = $null
             $svc = 'grpcservice'
-            $flow = $null
-            if ($user.flow) { $flow = [string]$user.flow }
             if ($ss -and $ss.realitySettings) {
                 $rs = $ss.realitySettings
                 if ($rs.serverName) { $sni = [string]$rs.serverName }
@@ -739,6 +771,17 @@ if ($directJson) {
       },
 "@
 }
+$googleJson = Get-GoogleDomainJson
+$googleRule = ''
+if ($googleJson -and $fallback) {
+    $googleRule = @"
+      {
+        "type": "field",
+        "domain": [$googleJson],
+        "outboundTag": $(Get-JsonString $fallback)
+      },
+"@
+}
 
 if ($useBalancer) {
     $routingInner = @"
@@ -754,6 +797,7 @@ if ($useBalancer) {
       }
     ],
     "rules": [
+$googleRule
 $directRule
       {
         "type": "field",
@@ -799,6 +843,7 @@ $directRule
     $routingInner = @"
     "domainStrategy": "IPIfNonMatch",
     "rules": [
+$googleRule
 $directRule
 $proxyRules
     ]

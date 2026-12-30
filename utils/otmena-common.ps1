@@ -214,16 +214,37 @@ function Get-OtmenaDirectDomainList {
     return $list.ToArray()
 }
 
+function Test-OtmenaGoogleHost([string]$HostName) {
+    $h = ([string]$HostName).Trim().TrimStart('*').TrimStart('.').ToLowerInvariant()
+    if (-not $h) { return $false }
+    foreach ($g in @('google.ru', 'youtube.ru')) {
+        if ($h -eq $g -or $h.EndsWith('.' + $g)) { return $true }
+    }
+    $f = Join-Path (Split-Path $PSScriptRoot -Parent) 'lists\list-google.txt'
+    if (-not (Test-OtmenaPath $f)) { return $false }
+    foreach ($line in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+        $d = ([string]$line).Trim().ToLowerInvariant()
+        if (-not $d -or $d.StartsWith('#')) { continue }
+        if ($d -notmatch '\.(ru|su|xn--p1ai)$') { continue }
+        if ($h -eq $d -or $h.EndsWith('.' + $d)) { return $true }
+    }
+    return $false
+}
+
 function Get-OtmenaProxyOverride {
     $parts = New-Object System.Collections.Generic.List[string]
-    # *.ru / *.рф — Tesemost, Gosuslugi and any regional gov host skip the Europe proxy.
-    foreach ($x in @('<local>', 'localhost', '127.*', '10.*', '172.16.*', '192.168.*', '*.ru', '*.su', '*.xn--p1ai')) {
+    # A blanket *.ru bypass sends google.ru straight to the provider.
+    # Google .ru hosts stay on the tunnel. Other Russian sites stay direct:
+    # the PAC keeps *.ru direct, and this list names the sites that must
+    # skip the proxy even when the browser ignores the PAC.
+    foreach ($x in @('<local>', 'localhost', '127.*', '10.*', '172.16.*', '192.168.*', '*.su', '*.xn--p1ai')) {
         [void]$parts.Add($x)
     }
     $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($p in $parts) { [void]$seen.Add($p) }
     foreach ($d in (Get-OtmenaDirectDomainList)) {
-        if ($d -match '\.(ru|su|xn--p1ai)$') { continue }
+        if (Test-OtmenaGoogleHost $d) { continue }
+        if ($d -match '\.(su|xn--p1ai)$') { continue }
         if (-not $seen.Add($d)) { continue }
         [void]$parts.Add($d)
         if ($d -notlike '*.*') { continue }
@@ -233,6 +254,136 @@ function Get-OtmenaProxyOverride {
         }
     }
     return ($parts.ToArray() -join ';')
+}
+
+function Get-OtmenaNoProxyList {
+    # Cursor and NO_PROXY treat *.ru as google.ru too. Use the same explicit
+    # bypass list as the browser, where google.ru and youtube.ru stay proxied.
+    $override = Get-OtmenaProxyOverride
+    if (-not $override) { return 'localhost,127.0.0.1,::1' }
+    $parts = New-Object System.Collections.Generic.List[string]
+    foreach ($item in @('localhost', '127.0.0.1', '::1')) { [void]$parts.Add($item) }
+    foreach ($item in ($override -split ';')) {
+        $name = ([string]$item).Trim()
+        if (-not $name -or $name -eq '<local>') { continue }
+        if ($parts -notcontains $name) { [void]$parts.Add($name) }
+    }
+    return ($parts.ToArray() -join ',')
+}
+
+function Set-OtmenaWinHttpProxy {
+    param([int]$Port = 10809)
+    $bypass = Get-OtmenaProxyOverride
+    if (-not $bypass) { $bypass = 'localhost;127.*;<local>' }
+    & netsh.exe winhttp set proxy proxy-server="127.0.0.1:$Port" bypass-list="$bypass" | Out-Null
+}
+
+function Reset-OtmenaWinHttpProxy {
+    & netsh.exe winhttp reset proxy | Out-Null
+}
+
+function Get-OtmenaProxyPacPath {
+    # The browser reads the PAC as the logged-on user. Keep the file in a
+    # folder every profile can open, including after an elevated start.
+    $dir = Join-Path $env:ProgramData 'Otmena'
+    if (-not $env:ProgramData) { $dir = 'C:\ProgramData\Otmena' }
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    return (Join-Path $dir 'proxy.pac')
+}
+
+function Write-OtmenaProxyPac {
+    param([int]$Port = 10809)
+    $path = Get-OtmenaProxyPacPath
+    $checks = New-Object System.Collections.Generic.List[string]
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($d in (Get-OtmenaDirectDomainList)) {
+        if (Test-OtmenaGoogleHost $d) { continue }
+        if ($d -match '\.(ru|su|xn--p1ai)$') { continue }
+        $name = $d.ToLowerInvariant()
+        if ($name -notmatch '^[a-z0-9.-]+$') { continue }
+        if (-not $seen.Add($name)) { continue }
+        [void]$checks.Add(('host === "{0}" || dnsDomainIs(host, ".{0}")' -f $name))
+    }
+    $directJs = ''
+    if ($checks.Count -gt 0) {
+        $directJs = '  if (' + ($checks.ToArray() -join ' || ') + ') return "DIRECT";'
+    }
+    $pac = @"
+function FindProxyForURL(url, host) {
+  host = (host || "").toLowerCase();
+  if (!host || isPlainHostName(host) || host === "localhost" || shExpMatch(host, "127.*") || shExpMatch(host, "10.*") || shExpMatch(host, "172.16.*") || shExpMatch(host, "192.168.*")) return "DIRECT";
+  if (host === "google.ru" || dnsDomainIs(host, ".google.ru") || host === "youtube.ru" || dnsDomainIs(host, ".youtube.ru")) return "PROXY 127.0.0.1:$Port";
+  if (dnsDomainIs(host, ".ru") || dnsDomainIs(host, ".su") || dnsDomainIs(host, ".xn--p1ai")) return "DIRECT";
+$directJs
+  return "PROXY 127.0.0.1:$Port";
+}
+"@
+    try {
+        [IO.File]::WriteAllText($path, $pac, [Text.UTF8Encoding]::new($false))
+        try {
+            $acl = Get-Acl -LiteralPath $path
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule('Users', 'Read', 'Allow')
+            $acl.SetAccessRule($rule)
+            Set-Acl -LiteralPath $path -AclObject $acl
+        } catch {}
+    } catch {
+        return $null
+    }
+    return $path
+}
+
+function Get-OtmenaProxyPacUrl([string]$Path) {
+    if (-not $Path) { return $null }
+    try {
+        return ([Uri]([IO.Path]::GetFullPath($Path))).AbsoluteUri
+    } catch {
+        return $null
+    }
+}
+
+function Enable-OtmenaBrowserProxy {
+    param([int]$Port = 10809)
+    $regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    Set-ItemProperty -Path $regPath -Name ProxyServer -Value "127.0.0.1:$Port" -Type String -Force
+    $bypass = Get-OtmenaProxyOverride
+    if (-not $bypass) { $bypass = '<local>;localhost;127.*;10.*;172.16.*;192.168.*;*.su;*.xn--p1ai' }
+    Set-ItemProperty -Path $regPath -Name ProxyOverride -Value $bypass -Type String -Force
+    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 1 -Type DWord -Force
+    # Windows auto-detect can ignore both the PAC and the manual proxy.
+    Set-ItemProperty -Path $regPath -Name AutoDetect -Value 0 -Type DWord -Force
+    $pac = Write-OtmenaProxyPac -Port $Port
+    $pacUrl = Get-OtmenaProxyPacUrl $pac
+    if ($pacUrl) {
+        Set-ItemProperty -Path $regPath -Name AutoConfigURL -Value $pacUrl -Type String -Force
+    } else {
+        Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
+    }
+    Update-OtmenaWinInet
+    Set-OtmenaWinHttpProxy -Port $Port
+}
+
+function Disable-OtmenaBrowserProxy {
+    $regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+    Set-ItemProperty -Path $regPath -Name ProxyEnable -Value 0 -Type DWord -Force
+    Remove-ItemProperty -Path $regPath -Name ProxyServer -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $regPath -Name ProxyOverride -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $regPath -Name AutoConfigURL -ErrorAction SilentlyContinue
+    Update-OtmenaWinInet
+    Reset-OtmenaWinHttpProxy
+}
+
+function Update-OtmenaWinInet {
+    $sig = @'
+[DllImport("wininet.dll", SetLastError = true, CharSet = CharSet.Auto)]
+public static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
+'@
+    try {
+        $w = Add-Type -MemberDefinition $sig -Name 'WinInetOtmenaCommon' -Namespace 'Otmena' -PassThru -ErrorAction Stop
+        $w::InternetSetOption([IntPtr]::Zero, 39, [IntPtr]::Zero, 0) | Out-Null
+        $w::InternetSetOption([IntPtr]::Zero, 37, [IntPtr]::Zero, 0) | Out-Null
+    } catch {}
 }
 
 function Test-OtmenaNetworkUp {
@@ -445,7 +596,7 @@ function Ensure-WlanApiDll([string]$RootDir) {
 function Install-WinDivertRuntime {
     param([Parameter(Mandatory)][string]$RootDir)
     # WinDivert 2.2.2-A is the latest signed driver. It fails to load when
-    # winws.exe sits in OneDrive or a non-ASCII folder: the kernel service
+    # winws2.exe sits in OneDrive or a non-ASCII folder: the kernel service
     # cannot open WinDivert64.sys there. Stage the matched DLL+SYS+exe locally.
     $srcBin = Join-Path $RootDir 'bin'
     $dest = Join-Path $env:ProgramData 'Otmena\bin'
@@ -453,7 +604,7 @@ function Install-WinDivertRuntime {
         New-Item -ItemType Directory -Path $dest -Force | Out-Null
     }
     $names = New-Object System.Collections.Generic.List[string]
-    foreach ($n in @('winws.exe', 'WinDivert.dll', 'WinDivert64.sys', 'cygwin1.dll')) { [void]$names.Add($n) }
+    foreach ($n in @('winws2.exe', 'winws.exe', 'WinDivert.dll', 'WinDivert64.sys', 'cygwin1.dll')) { [void]$names.Add($n) }
     Get-ChildItem -LiteralPath $srcBin -Filter '*.bin' -File -ErrorAction SilentlyContinue | ForEach-Object {
         [void]$names.Add($_.Name)
     }
@@ -465,7 +616,7 @@ function Install-WinDivertRuntime {
         Unblock-OtmenaFile $to
     }
     $sys = Join-Path $dest 'WinDivert64.sys'
-    $exe = Join-Path $dest 'winws.exe'
+    $exe = Join-Path $dest 'winws2.exe'
     $dll = Join-Path $dest 'WinDivert.dll'
     if (-not (Test-Path -LiteralPath $sys) -or -not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $dll)) {
         return $null
@@ -476,7 +627,7 @@ function Install-WinDivertRuntime {
 }
 
 function Reset-WinDivertService {
-    if (Get-Process -Name winws -ErrorAction SilentlyContinue) { return }
+    if (Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue) { return }
     foreach ($svc in @('WinDivert', 'WinDivert14')) {
         & sc.exe stop $svc 2>$null | Out-Null
         & sc.exe delete $svc 2>$null | Out-Null

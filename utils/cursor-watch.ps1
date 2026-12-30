@@ -37,7 +37,7 @@ while ($true) {
             $deadStreak = 0
         }
     }
-    elseif ($hasProxy -and -not $ep) {
+    elseif ($hasProxy -and -not $ep -and -not (Test-PortListen 10809)) {
         $deadStreak++
         if ($deadStreak -eq 2) {
             Write-WatchLog 'tunnel dead -> probe profiles'
@@ -71,6 +71,11 @@ while ($true) {
     }
     else {
         $deadStreak = 0
+    }
+
+    if ((Test-WorkModeEnabled) -and (Test-PortListen 10809)) {
+        . (Join-Path $PSScriptRoot 'cursor-system-proxy.ps1')
+        Enable-CursorSystemProxy -Port 10809
     }
 
     Start-Sleep -Seconds $intervalSec

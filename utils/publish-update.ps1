@@ -99,9 +99,9 @@ Set-Content -Path (Join-Path $stageDir 'utils\app.version') -Value $version -Enc
 @(
     "Otmena build $version",
     ("Date: {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
-    'Zapret: Flowseal/zapret-discord-youtube 1.10.1',
+    'Zapret: Flowseal/zapret-discord-youtube 2.0.0',
     'VLESS: vpn.dance (TCP Reality / gRPC / WS balancer)',
-    'Includes: ALT11 1.10.1 fakes, subscription sync, Cursor HTTP 10809'
+    'Includes: ALT11 2.0.0 lua, subscription sync, Cursor HTTP 10809, Xray 26.12.22'
 ) | Out-File -FilePath (Join-Path $stageDir 'utils\BUILDINFO.txt') -Encoding ASCII
 
 $skipFlag = Join-Path $stageDir 'utils\skip-xray.flag'

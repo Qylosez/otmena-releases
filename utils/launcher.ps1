@@ -45,7 +45,7 @@ function Write-Fail([string]$step, [string]$reason) {
 }
 
 function Test-WinwsRunning {
-    return [bool](Get-Process -Name winws -ErrorAction SilentlyContinue)
+    return [bool](Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue)
 }
 
 function Test-PortListen([int]$port) {
@@ -86,6 +86,7 @@ function Ensure-XrayInstalled {
 function Stop-Winws {
     if (-not (Test-WinwsRunning)) { return }
     taskkill /IM winws.exe /F 2>$null | Out-Null
+    taskkill /IM winws2.exe /F 2>$null | Out-Null
     Start-Sleep -Seconds 1
 }
 
@@ -99,7 +100,11 @@ function Update-VlessIpExclude {
     try {
         $cfg = Get-Content -LiteralPath $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
         foreach ($ob in @($cfg.outbounds)) {
-            foreach ($hop in @($ob.settings.vnext)) {
+            $hops = @($ob.settings.vnext)
+            if (-not $hops -or -not $hops[0]) {
+                if ($ob.settings.address) { $hops = @($ob.settings) } else { $hops = @() }
+            }
+            foreach ($hop in $hops) {
                 $addr = [string]$hop.address
                 if ($addr -match '^\d{1,3}(\.\d{1,3}){3}$') {
                     if (-not $ips.Contains($addr)) { [void]$ips.Add($addr) }
@@ -262,15 +267,20 @@ function Get-ZapretSteps {
     }
 
     $steps += @{
-        Name = 'Pryamoj zapusk winws.exe'
+        Name = 'Pryamoj zapusk winws2.exe'
         Group = 'Zapret'
         Try  = {
             Update-VlessIpExclude
             Sync-WinwsArgs | Out-Null
             $argsFile = Join-Path $PSScriptRoot 'alt11-service-args.txt'
-            $winws = Join-Path $rootDir 'bin\winws.exe'
+            $winws = Join-Path $rootDir 'bin\winws2.exe'
             if (-not (Test-Path $winws)) {
-                return @{ Success = $false; Detail = 'net bin\winws.exe' }
+                return @{ Success = $false; Detail = 'net bin\winws2.exe' }
+            }
+            foreach ($luaName in @('blobs.lua', 'zapret-lib.lua', 'zapret-antidpi.lua')) {
+                if (-not (Test-Path -LiteralPath (Join-Path $rootDir ('lua\' + $luaName)))) {
+                    return @{ Success = $false; Detail = ('net lua\' + $luaName) }
+                }
             }
             Ensure-WlanApiDll $rootDir | Out-Null
             if (-not (Test-Path $argsFile)) {
@@ -307,6 +317,15 @@ function Get-ZapretSteps {
                         if (-not $missing.Contains($leaf)) { [void]$missing.Add($leaf) }
                     }
                 }
+                foreach ($needBin in @('quic_initial_www_google_com.bin', 'quic_initial_www_google_com_2.bin', 'quic_initial_www_google_com_3.bin', 'tls_clienthello_www_google_com.bin', 'tls_clienthello_www_google_com_2.bin', 'tls_clienthello_www_google_com_3.bin', 'stun2.bin', 'ACTIVE_DISCORD_UDP.bin', 'ACTIVE_GAME_UDP.bin')) {
+                    $needPath = Join-Path $wd $needBin
+                    if (-not (Test-Path -LiteralPath $needPath)) {
+                        $needPath = Join-Path $rootDir ('bin\' + $needBin)
+                    }
+                    if (-not (Test-Path -LiteralPath $needPath) -and -not $missing.Contains($needBin)) {
+                        [void]$missing.Add($needBin)
+                    }
+                }
                 if ($missing.Count -gt 0) {
                     return @{ Success = $false; Detail = ('net faylov bin: ' + ($missing -join ', ')) }
                 }
@@ -314,7 +333,7 @@ function Get-ZapretSteps {
                 $proc = Start-OtmenaNativeProcess -FilePath $exeToRun -Arguments $raw -WorkingDirectory $wd -LogFile $winwsLog
                 Start-Sleep -Seconds 3
                 if (Test-WinwsRunning) {
-                    $where = if ($staged) { 'WinDivert 2.2.2 iz C:\ProgramData\Otmena\bin' } else { 'winws.exe napryamuyu' }
+                    $where = if ($staged) { 'WinDivert 2.2.2 iz C:\ProgramData\Otmena\bin' } else { 'winws2.exe napryamuyu' }
                     return @{ Success = $true; Detail = $where }
                 }
                 $code = ''
@@ -346,10 +365,10 @@ function Get-ZapretSteps {
                 }
             }
             if (Start-WinwsViaTask) {
-                return @{ Success = $true; Detail = 'winws.exe cherez zadachu Otmena-Winws' }
+                return @{ Success = $true; Detail = 'winws2.exe cherez zadachu Otmena-Winws' }
             }
             if (Start-WinwsViaCmd -RootDir $rootDir) {
-                return @{ Success = $true; Detail = 'winws.exe cherez ALT11.bat' }
+                return @{ Success = $true; Detail = 'winws2.exe cherez ALT11.bat' }
             }
             if (-not (Test-IsAdmin)) {
                 return @{ Success = $false; Detail = 'nuzhny prava admina - zapusti ZAPRET-ADMIN.bat' }
@@ -474,7 +493,7 @@ function Start-ZapretFailover {
     }
 
     if ($wasRunning) {
-        Write-Info 'Perezapusk zapret (winws) na strategiyu 1.10.1...'
+        Write-Info 'Perezapusk zapret (winws2) na strategiyu 2.0.0...'
         Stop-Winws
     }
 
@@ -744,6 +763,10 @@ switch ($Action) {
         $telegram = Start-TelegramFailover
         $zapret = Start-ZapretFailover
         $cursor = Start-CursorEurope
+        if ((Test-WorkMode) -and (Test-PortListen 10809)) {
+            . (Join-Path $PSScriptRoot 'cursor-system-proxy.ps1')
+            Enable-CursorSystemProxy -Port 10809
+        }
         if ($cursor) {
             $ep = Get-CursorTunnelEndpoint
             $mode = 'http'

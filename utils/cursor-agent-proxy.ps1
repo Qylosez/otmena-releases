@@ -10,6 +10,7 @@ param(
 
 $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot 'cursor-tunnel.ps1')
+. (Join-Path $PSScriptRoot 'otmena-common.ps1')
 $logFile = Join-Path $PSScriptRoot 'cursor-agent.log'
 $backupPath = Join-Path $PSScriptRoot 'cursor-shortcuts.json'
 $exePathFile = Join-Path $PSScriptRoot 'cursor.exe.path'
@@ -31,7 +32,7 @@ function Set-CursorChildEnv([string]$url) {
     $env:http_proxy = $url
     $env:https_proxy = $url
     $env:all_proxy = $url
-    $env:NO_PROXY = 'localhost,127.0.0.1,::1,.ru,.su,.xn--p1ai'
+    $env:NO_PROXY = Get-OtmenaNoProxyList
     $env:no_proxy = $env:NO_PROXY
     $env:NODE_USE_ENV_PROXY = '1'
 }

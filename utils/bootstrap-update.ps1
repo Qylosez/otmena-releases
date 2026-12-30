@@ -196,7 +196,7 @@ function Install-BootPayload([string]$ZipPath, [string]$Root, [bool]$FromGui) {
         @"
 `$ErrorActionPreference = 'SilentlyContinue'
 Start-Sleep -Seconds 2
-Get-Process -Name Otmena,Zapret,winws -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name Otmena,Zapret,winws,winws2 -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 function Copy-Tree([string]`$src, [string]`$dst) {
     Get-ChildItem -LiteralPath `$src -Force | ForEach-Object {
@@ -230,7 +230,7 @@ Remove-Item -LiteralPath '$qTemp' -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     Write-BootLog 'Apply in-place...'
-    Get-Process -Name Otmena, Zapret, winws -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name Otmena, Zapret, winws, winws2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 1
     Copy-BootTree -Src $payload -Dst $Root
     $oldExe = Join-Path $Root 'Zapret.exe'

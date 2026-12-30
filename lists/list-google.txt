@@ -26,6 +26,7 @@ ytimg.com
 ytimg.l.google.com
 play.google.com
 google.ru
+youtube.ru
 accounts.google.com
 fonts.googleapis.com
 fonts.gstatic.com

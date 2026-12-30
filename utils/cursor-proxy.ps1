@@ -13,6 +13,7 @@ param(
 $ErrorActionPreference = 'SilentlyContinue'
 
 . (Join-Path $PSScriptRoot 'cursor-tunnel.ps1')
+. (Join-Path $PSScriptRoot 'otmena-common.ps1')
 
 function Write-Note($msg, $color = 'Gray') {
     if (-not $Quiet) { Write-Host $msg -ForegroundColor $color }
@@ -73,7 +74,7 @@ foreach ($settingsPath in $settingsPaths) {
         } else {
             $map['http.proxy'] = $proxyUrl
             $map['http.proxySupport'] = 'override'
-            $map['http.noProxy'] = 'localhost,127.0.0.1,::1,*.ru,*.su,*.xn--p1ai,*.yandex.com,*.yandex.net,*.yastatic.net,*.vk.com,*.sberbank.com'
+            $map['http.noProxy'] = Get-OtmenaNoProxyList
             $map['http.proxyStrictSSL'] = $false
             $map['http.electronFetch'] = $true
             $map['cursor.general.disableHttp2'] = $true
@@ -113,7 +114,7 @@ function Set-CursorProcessProxy([string]$url, [switch]$Clear) {
         foreach ($name in @('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy')) {
             Set-ItemProperty -Path $reg -Name $name -Value $url -Type String -Force
         }
-        $bypass = 'localhost,127.0.0.1,::1,.ru,.su,.xn--p1ai'
+        $bypass = Get-OtmenaNoProxyList
         Set-ItemProperty -Path $reg -Name NO_PROXY -Value $bypass -Type String -Force
         Set-ItemProperty -Path $reg -Name no_proxy -Value $bypass -Type String -Force
         Set-ItemProperty -Path $reg -Name NODE_USE_ENV_PROXY -Value '1' -Type String -Force

@@ -1,6 +1,11 @@
-Otmena build 1.1.70
-Date: 2026-11-20
-Zapret: Flowseal/zapret-discord-youtube 1.10.1. Fake packets (quic/tls/stun/discord) ship in bin so an update does not wipe them and winws can start.
+Otmena build 1.1.75
+Browser: the PAC file is C:\ProgramData\Otmena\proxy.pac, so the browser can read it even when Otmena was started from another Windows profile.
+Google: the browser and WinHTTP stay on 127.0.0.1:10809 while the tunnel port is up. Cursor noProxy no longer uses a blanket *.ru bypass, so google.ru stays on the tunnel.
+Date: 2026-12-24
+Xray: pinned to 26.12.22. A fresh install unpacks that zip and does not follow a later Xray that can refuse the current config.
+Google: google.ru and youtube.ru stay on the tunnel until a diagnostic shows GOOGLE_RU_DIRECT=200.
+Browser: work mode sets the Windows proxy, turns AutoDetect off, and diagnostics record ProxyEnable, ProxyServer, ProxyOverride, AutoConfigURL, AutoDetect, and a Google code through that system proxy.
+Zapret: Flowseal/zapret-discord-youtube 2.0.0, winws2.exe, lua scripts, ALT11. YouTube WS stays off. Fake packets ship in bin. VPN addresses stay in ipset-exclude-user.
 WinDivert: 2.2.2-A (official), loaded from C:\ProgramData\Otmena\bin
 VLESS: vpn.dance USA ee6.devs.dance:2096 (WS TLS SNI ee6.devs.dance, path /dws, until 23.01.2027)
 Spare: Nexus https://link.nexus-freedom.online/api/sub/S-KN2RmwbSnqee5h (skipped while the panel says the device limit is full)

@@ -29,7 +29,7 @@ $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 $p = New-Object Security.Principal.WindowsPrincipal($id)
 $isAdmin = $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
-$zapret = [bool](Get-Process -Name winws -ErrorAction SilentlyContinue)
+$zapret = [bool](Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue)
 $tgPort = Test-PortListen 10808
 $tgProc = [bool](Get-Process -Name xray -ErrorAction SilentlyContinue)
 $workMode = Test-Path (Join-Path $PSScriptRoot 'work_mode.enabled')

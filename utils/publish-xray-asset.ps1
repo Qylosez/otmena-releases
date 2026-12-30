@@ -18,7 +18,7 @@ if (Test-Path $outZip) {
     exit 0
 }
 
-$api = 'https://api.github.com/repos/XTLS/Xray-core/releases/latest'
+$api = 'https://api.github.com/repos/XTLS/Xray-core/releases/tags/v26.12.22'
 Write-Host 'Downloading latest Xray-core windows-64...' -ForegroundColor Cyan
 $release = Invoke-RestMethod -Uri $api -UseBasicParsing -TimeoutSec 30
 $asset = $release.assets | Where-Object { $_.name -match 'windows-64\.zip$' } | Select-Object -First 1

@@ -184,8 +184,9 @@ try {
     # Download WHILE xray is still up (GitHub is often blocked without the tunnel).
     Save-Package -source $source -zipPath $zipPath
 
-    Get-Process -Name winws, xray -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name winws, winws2, xray -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     taskkill /IM winws.exe /F 2>$null | Out-Null
+    taskkill /IM winws2.exe /F 2>$null | Out-Null
     taskkill /IM xray.exe /F 2>$null | Out-Null
 
     Write-UpdateLog 'Unpack...'
@@ -230,7 +231,7 @@ try {
 `$ErrorActionPreference = 'SilentlyContinue'
 Start-Sleep -Seconds 2
 Get-Process -Name Otmena,Zapret -ErrorAction SilentlyContinue | Stop-Process -Force
-Get-Process -Name winws -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name winws, winws2 -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
 function Copy-Tree([string]`$src, [string]`$dst) {

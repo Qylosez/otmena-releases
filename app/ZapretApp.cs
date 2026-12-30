@@ -96,7 +96,7 @@ public class ZapretApp : Form
         };
         subtitleLabel = new Label
         {
-            Text = "Discord · YouTube · Telegram · Cursor · zapret 1.10.1",
+            Text = "Discord · YouTube · Telegram · Cursor · zapret 2.0.0",
             ForeColor = Theme.Muted,
             Font = new Font("Segoe UI", 10f),
             AutoSize = true,
@@ -726,12 +726,12 @@ public class ZapretApp : Form
         if (subtitleLabel == null || btnMtproto == null) return;
         if (!xrayAvailable)
         {
-            subtitleLabel.Text = "Discord · YouTube · Telegram · Cursor · zapret 1.10.1";
+            subtitleLabel.Text = "Discord · YouTube · Telegram · Cursor · zapret 2.0.0";
             btnMtproto.Text = "Настроить SOCKS в Telegram";
         }
         else
         {
-            subtitleLabel.Text = "Discord · YouTube · Telegram · Cursor · zapret 1.10.1";
+            subtitleLabel.Text = "Discord · YouTube · Telegram · Cursor · zapret 2.0.0";
             btnMtproto.Text = "Настроить SOCKS в Telegram";
         }
     }
